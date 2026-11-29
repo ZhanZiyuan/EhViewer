@@ -51,10 +51,6 @@
     Documentation
     </a>
     <span> | </span>
-    <a href="#support">
-    Support
-    </a>
-    <span> | </span>
     <a href="#screenshot">
     Screenshot
     </a>
@@ -86,10 +82,6 @@ and [Dynamic Color](https://m3.material.io/styles/color/dynamic-color/overview) 
 
 - [User guide and developer documentation](docs/README.md)
 - [Changelog in Simplified Chinese](docs/CHANGELOG_zh-CN.md)
-
-# Support
-
-If you find EhViewer useful, you can support its continued development on [Afdian](https://afdian.com/a/zhanziyuan).
 
 # Screenshot
 

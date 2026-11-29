@@ -47,10 +47,6 @@
     下载
     </a>
     <span> | </span>
-    <a href="#支持">
-    支持
-    </a>
-    <span> | </span>
     <a href="#截图">
     截图
     </a>
@@ -82,10 +78,6 @@
 
 - [使用手册和技术文档（英语）](../README.md)
 - [变更日志（简体中文）](../CHANGELOG_zh-CN.md)
-
-# 支持
-
-如果你觉得 EhViewer 对你有帮助，欢迎通过[爱发电](https://afdian.com/a/zhanziyuan)支持项目的持续开发。
 
 # 截图
 
