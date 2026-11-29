@@ -47,6 +47,10 @@
     下载
     </a>
     <span> | </span>
+    <a href="#文档">
+    文档
+    </a>
+    <span> | </span>
     <a href="#截图">
     截图
     </a>
