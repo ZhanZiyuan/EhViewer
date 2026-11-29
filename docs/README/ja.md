@@ -48,6 +48,10 @@
     ダウンロード
     </a>
     <span> | </span>
+    <a href="#支援">
+    支援
+    </a>
+    <span> | </span>
     <a href="#スクリーンショット">
     スクリーンショット
     </a>
@@ -81,6 +85,10 @@
 - [ユーザーガイドと開発者向けドキュメント（英語）](../README.md)
 - [変更履歴（簡体字中国語）](../CHANGELOG_zh-CN.md)
 
+# 支援
+
+EhViewerがお役に立った場合は、[Afdian（愛発電）](https://afdian.com/a/zhanziyuan)を通じて開発をご支援いただけると幸いです。
+
 # スクリーンショット
 
 ![screenshots-01](https://github.com/FooIbar/EhViewer-art/blob/master/screenshots-01.webp)
@@ -101,13 +109,16 @@
 
 # ライセンス
 
-    Copyright 2014-2019 Hippo Seven
-    Copyright 2020-2022 NekoInverter
-    Copyright 2022-2023 Tarsin Norbin
-    Copyright 2023-2024 Foolbar
+```text
+Copyright 2014-2019 Hippo Seven
+Copyright 2020-2022 NekoInverter
+Copyright 2022-2023 Tarsin Norbin
+Copyright 2023-2026 Foolbar
+Copyright 2026-2027 ZhanZiyuan
 
-    EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-    EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-    You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+```

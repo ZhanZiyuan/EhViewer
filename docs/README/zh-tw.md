@@ -47,6 +47,10 @@
     下載
     </a>
     <span> | </span>
+    <a href="#支持">
+    支持
+    </a>
+    <span> | </span>
     <a href="#截圖">
     截圖
     </a>
@@ -79,6 +83,10 @@
 - [使用手冊與技術文件（英文）](../README.md)
 - [變更記錄（簡體中文）](../CHANGELOG_zh-CN.md)
 
+# 支持
+
+如果你覺得 EhViewer 對你有幫助，歡迎透過[愛發電](https://afdian.com/a/zhanziyuan)支持專案的持續開發。
+
 # 截圖
 
 ![screenshots-01](https://github.com/FooIbar/EhViewer-art/blob/master/screenshots-01.webp)
@@ -99,13 +107,16 @@
 
 # 許可證書
 
-    Copyright 2014-2019 Hippo Seven
-    Copyright 2020-2022 NekoInverter
-    Copyright 2022-2023 Tarsin Norbin
-    Copyright 2023-2024 Foolbar
+```text
+Copyright 2014-2019 Hippo Seven
+Copyright 2020-2022 NekoInverter
+Copyright 2022-2023 Tarsin Norbin
+Copyright 2023-2026 Foolbar
+Copyright 2026-2027 ZhanZiyuan
 
-    EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-    EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-    You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+```

@@ -47,6 +47,14 @@
     Download
     </a>
     <span> | </span>
+    <a href="#documentation">
+    Documentation
+    </a>
+    <span> | </span>
+    <a href="#support">
+    Support
+    </a>
+    <span> | </span>
     <a href="#screenshot">
     Screenshot
     </a>
@@ -70,7 +78,6 @@ and [Dynamic Color](https://m3.material.io/styles/color/dynamic-color/overview) 
 
 # Download
 
-
 <a href="https://github.com/ZhanZiyuan/EhViewer/releases">
 <img alt="Get it on GitHub" src="https://github.com/FooIbar/EhViewer-art/blob/master/get-it-on-github.svg" width="200px"/>
 </a>
@@ -79,6 +86,10 @@ and [Dynamic Color](https://m3.material.io/styles/color/dynamic-color/overview) 
 
 - [User guide and developer documentation](docs/README.md)
 - [Changelog in Simplified Chinese](docs/CHANGELOG_zh-CN.md)
+
+# Support
+
+If you find EhViewer useful, you can support its continued development on [Afdian](https://afdian.com/a/zhanziyuan).
 
 # Screenshot
 
@@ -100,13 +111,16 @@ Here is the libraries
 
 # License
 
-    Copyright 2014-2019 Hippo Seven
-    Copyright 2020-2022 NekoInverter
-    Copyright 2022-2023 Tarsin Norbin
-    Copyright 2023-2024 Foolbar
+```text
+Copyright 2014-2019 Hippo Seven
+Copyright 2020-2022 NekoInverter
+Copyright 2022-2023 Tarsin Norbin
+Copyright 2023-2026 Foolbar
+Copyright 2026-2027 ZhanZiyuan
 
-    EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+EhViewer is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 
-    EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+EhViewer is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-    You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+You should have received a copy of the GNU General Public License along with EhViewer. If not, see <https://www.gnu.org/licenses/>.
+```
