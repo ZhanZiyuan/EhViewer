@@ -246,6 +246,11 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
         remember { mutableStateListOf() }
     }
 
+    fun openDownloadedGallery(info: DownloadInfo) {
+        launchIO { EhDB.putHistoryInfo(info) }
+        navToReader(info.galleryInfo)
+    }
+
     val newLabel = stringResource(R.string.new_label_title)
     val renameLabel = stringResource(R.string.rename_label_title)
     val labelsStr = stringResource(R.string.download_labels)
@@ -619,11 +624,6 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
             }
         }
 
-        fun onItemClick(info: DownloadInfo) {
-            launchIO { EhDB.putHistoryInfo(info) }
-            navToReader(info.galleryInfo)
-        }
-
         Crossfade(targetState = gridView, label = "Downloads") { showGridView ->
             if (showGridView) {
                 val gridInterval = dimensionResource(com.hippo.ehviewer.R.dimen.gallery_grid_interval)
@@ -637,7 +637,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                 ) {
                     items(list, key = { it.gid }) { info ->
                         GalleryInfoGridItem(
-                            onClick = ::onItemClick.partially1(info),
+                            onClick = ::openDownloadedGallery.partially1(info),
                             onLongClick = { navigate(info.galleryInfo.asDst()) },
                             info = info,
                             modifier = Modifier.thenIf(animateItems) { animateItem() },
@@ -690,7 +690,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                                 if (selectMode) {
                                     if (checked) checkedInfoMap.remove(info.gid) else checkedInfoMap[info.gid] = info
                                 } else {
-                                    onItemClick(info)
+                                    openDownloadedGallery(info)
                                 }
                             },
                             onThumbClick = { navigate(info.galleryInfo.asDst()) },
@@ -824,9 +824,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
     ) {
         if (!selectMode) {
             onClick(Icons.Default.Shuffle) {
-                if (list.isNotEmpty()) {
-                    withUIContext { navToReader(list.random().galleryInfo) }
-                }
+                withUIContext { list.randomOrNull()?.let(::openDownloadedGallery) }
             }
             onClick(Icons.AutoMirrored.Default.Sort) {
                 val oldMode = SortMode.from(sortMode)
