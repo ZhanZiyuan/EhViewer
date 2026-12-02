@@ -62,13 +62,40 @@
       "allowedVersions": "!/SNAPSHOT$/"
     },
     {
-      "groupName": "AGP",
+      "groupName": "Android build toolchain",
       "matchDepNames": [
+        "gradle",
+        "com.android.tools.build:gradle",
         "com.android.application",
+        "com.android.kotlin.multiplatform.library",
+        "com.android.library",
+        "com.android.lint",
         "com.android.settings",
-        "com.android.test"
+        "com.android.test",
+        "com.google.devtools.ksp",
+        "org.jetbrains.kotlin:kotlin-gradle-plugin",
+        "org.jetbrains.kotlin.multiplatform",
+        "org.jetbrains.kotlin.plugin.compose",
+        "org.jetbrains.kotlin.plugin.serialization"
       ],
-      "allowedVersions": "/^[\\d.]+(-alpha\\d+)?$/"
+      "allowedVersions": "/^[\\d.]+$/",
+      "automerge": false
+    },
+    {
+      "description": "Review CI tool updates against the workflow and its artifacts",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true,
+      "automerge": false
+    },
+    {
+      "description": "Review Rust package and lockfile updates against all Android ABIs",
+      "matchManagers": ["cargo"],
+      "automerge": false
+    },
+    {
+      "description": "Review native sources and the Android NDK against all Android ABIs",
+      "matchDepNames": ["liblzma", "libarchive", "libwebp", "Corrosion", "nettle", "NDK"],
+      "automerge": false
     },
     {
       "matchDepNames": [
@@ -86,6 +113,8 @@
       "matchDepNames": [
         "rust-nightly"
       ],
+      "automerge": false,
+      // The datasource only checks aarch64-linux-android. Verify each target and host component before merging.
       // Rustup components history updates at 2:00 UTC
       // https://github.com/rust-lang/rustup-components-history/blob/7f196546c6b982e937b41f5d782bdbfcf06eb019/.github/workflows/rust.yml#L10
       "schedule": [
@@ -96,6 +125,7 @@
   ],
   "lockFileMaintenance": {
     "enabled": true,
+    "automerge": false,
     "schedule": [
       "* 0-3 1,15 * *"
     ]

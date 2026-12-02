@@ -35,7 +35,7 @@ class SnapshotWorkflowTest(private val scenario: String, private val build: Bool
         val workflow = generateSequence(Path.of("").toAbsolutePath()) { it.parent }
             .map { it.resolve(".github/workflows/ci.yml") }.first(Files::isRegularFile).readText()
         val script = workflow.substringAfter("      - name: Plan snapshot\n").substringAfter("        run: |\n")
-            .substringBefore("\n      - uses: actions/setup-java@v5").trimIndent()
+            .substringBefore("\n      - ").trimIndent()
         check(script.startsWith("set -euo pipefail"))
         command("git", "init", "-b", "main", temp)
         command("git", "-C", temp, "-c", "user.name=Offline Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "--allow-empty", "-m", "Snapshot fixture")

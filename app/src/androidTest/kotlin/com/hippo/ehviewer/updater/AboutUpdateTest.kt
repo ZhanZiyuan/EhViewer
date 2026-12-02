@@ -1,13 +1,8 @@
 package com.hippo.ehviewer.updater
 
 import android.content.Intent
-import android.content.pm.verify.domain.DomainVerificationManager
-import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE
-import android.os.Build
-import android.view.ViewConfiguration
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -62,18 +57,16 @@ class AboutUpdateTest {
             // Observe the initial value before dispatching the action. Keep collection off the
             // instrumentation event loop, which UiAutomator blocks while waiting for UI events.
             runBlocking {
-                withTimeout(5_000) {
-                    val ready = CompletableDeferred<Unit>()
-                    val changed = async(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
-                        Settings.useCIUpdateChannel.valueFlow().onEach {
-                            if (it == !expected) ready.complete(Unit)
-                        }.first { it == expected }
-                    }
-                    ready.await()
-                    assertEquals("Unexpected initial switch state", !expected, preference(channelTitle).isChecked)
-                    clickPreference(channelTitle)
-                    assertEquals(expected, changed.await())
+                val ready = CompletableDeferred<Unit>()
+                val changed = async(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+                    Settings.useCIUpdateChannel.valueFlow().onEach {
+                        if (it == !expected) ready.complete(Unit)
+                    }.first { it == expected }
                 }
+                withTimeout(5_000) { ready.await() }
+                assertEquals("Unexpected initial switch state", !expected, preference(channelTitle).isChecked)
+                clickPreference(channelTitle)
+                assertEquals(expected, withTimeout(5_000) { changed.await() })
             }
             assertTrue("Switch did not render $expected", preference(channelTitle).wait(Until.checked(expected), 5_000))
         }
@@ -85,6 +78,8 @@ class AboutUpdateTest {
             it[updateIntervalDays] = 0
             it[launchPage] = 0
             it[recentDownloadLabel] = ""
+            // Domain verification can display a modal while this test navigates to Settings.
+            it[appLinkVerifyTipPreference] = true
         }
         try {
             // MainActivity is singleTask. Give this test its own fresh activity stack without
@@ -93,16 +88,6 @@ class AboutUpdateTest {
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 try {
                     assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName).depth(0)), 15_000))
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Settings.appLinkVerifyTip) {
-                        val domains = context.getSystemService(DomainVerificationManager::class.java)
-                            .getDomainVerificationUserState(context.packageName)
-                        if (domains?.hostToStateMap?.values?.any { it == DOMAIN_STATE_NONE } == true) {
-                            val notice = By.text(context.getString(R.string.app_link_not_verified_title))
-                            assertTrue("App-link notice did not appear", device.wait(Until.hasObject(notice), 15_000))
-                            clickPreference(context.getString(android.R.string.cancel))
-                            assertTrue("App-link notice did not close", device.wait(Until.gone(notice), 5_000))
-                        }
-                    }
                     val mainTitles = listOf(
                         context.getString(R.string.app_name),
                         context.getString(R.string.homepage),
@@ -110,19 +95,25 @@ class AboutUpdateTest {
                         context.getString(R.string.scene_download_title, context.getString(R.string.download_all)),
                     ).joinToString("|", transform = Pattern::quote)
                     assertTrue("Main content is not ready", device.wait(Until.hasObject(By.pkg(context.packageName).text(Pattern.compile(mainTitles))), 15_000))
-                    var drawerStart = 0
+                    val window = Rect()
                     scenario.onActivity { activity ->
-                        val insets = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
-                        drawerStart = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).left + ViewConfiguration.get(activity).scaledTouchSlop
+                        val decor = activity.window.decorView
+                        val location = IntArray(2)
+                        decor.getLocationOnScreen(location)
+                        val (left, top) = location
+                        window.set(left, top, left + decor.width, top + decor.height)
                     }
-                    // The leftmost pixel belongs to the system Back gesture on gesture-navigation
-                    // devices. Start beyond that region so the app receives the drawer drag.
-                    assertTrue(drawerStart < device.displayWidth * 3 / 4)
-                    assertTrue("Drawer gesture rejected", device.swipe(drawerStart, device.displayHeight / 2, device.displayWidth * 3 / 4, device.displayHeight / 2, 30))
-                    if (!device.wait(Until.hasObject(By.text(context.getString(R.string.settings))), 3_000)) {
-                        assertTrue(UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(context.getString(R.string.settings)))
+                    // Keep the test gesture within the activity window, away from system navigation.
+                    assertFalse("App window has no bounds", window.isEmpty)
+                    val y = window.centerY()
+                    val start = window.left + window.width() / 4
+                    val end = window.right - window.width() / 4
+                    assertTrue("Drawer gesture rejected", device.swipe(start, y, end, y, 30))
+                    val settingsTitle = context.getString(R.string.settings)
+                    if (!device.wait(Until.hasObject(By.pkg(context.packageName).text(settingsTitle)), 3_000)) {
+                        assertTrue(UiScrollable(UiSelector().packageName(context.packageName).scrollable(true)).scrollTextIntoView(settingsTitle))
                     }
-                    clickPreference(context.getString(R.string.settings))
+                    clickPreference(settingsTitle)
                     clickPreference(context.getString(R.string.settings_about))
                     assertTrue(device.wait(Until.hasObject(By.text(context.getString(R.string.settings_about_declaration))), 10_000))
                     if (!device.hasObject(By.text(channelTitle))) {
@@ -148,6 +139,7 @@ class AboutUpdateTest {
                     if (pref in saved) current[pref] = saved[pref] else current.remove(pref)
                 }
                 restore(needSignIn)
+                restore(appLinkVerifyTipPreference)
                 restore(updateIntervalDays)
                 restore(launchPage)
                 restore(recentDownloadLabel)
