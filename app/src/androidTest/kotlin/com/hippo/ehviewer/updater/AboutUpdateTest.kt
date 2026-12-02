@@ -1,9 +1,6 @@
 package com.hippo.ehviewer.updater
 
 import android.content.Intent
-import android.content.pm.verify.domain.DomainVerificationManager
-import android.content.pm.verify.domain.DomainVerificationUserState.DOMAIN_STATE_NONE
-import android.os.Build
 import android.view.ViewConfiguration
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.view.ViewCompat
@@ -85,6 +82,9 @@ class AboutUpdateTest {
             it[updateIntervalDays] = 0
             it[launchPage] = 0
             it[recentDownloadLabel] = ""
+            // Domain verification can display a modal while this test navigates to Settings.
+            // Exercise the updater UI with the same preference as "Don't show again".
+            it[appLinkVerifyTip] = true
         }
         try {
             // MainActivity is singleTask. Give this test its own fresh activity stack without
@@ -93,16 +93,6 @@ class AboutUpdateTest {
             ActivityScenario.launch<MainActivity>(intent).use { scenario ->
                 try {
                     assertTrue(device.wait(Until.hasObject(By.pkg(context.packageName).depth(0)), 15_000))
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !Settings.appLinkVerifyTip) {
-                        val domains = context.getSystemService(DomainVerificationManager::class.java)
-                            .getDomainVerificationUserState(context.packageName)
-                        if (domains?.hostToStateMap?.values?.any { it == DOMAIN_STATE_NONE } == true) {
-                            val notice = By.text(context.getString(R.string.app_link_not_verified_title))
-                            assertTrue("App-link notice did not appear", device.wait(Until.hasObject(notice), 15_000))
-                            clickPreference(context.getString(android.R.string.cancel))
-                            assertTrue("App-link notice did not close", device.wait(Until.gone(notice), 5_000))
-                        }
-                    }
                     val mainTitles = listOf(
                         context.getString(R.string.app_name),
                         context.getString(R.string.homepage),
@@ -148,6 +138,7 @@ class AboutUpdateTest {
                     if (pref in saved) current[pref] = saved[pref] else current.remove(pref)
                 }
                 restore(needSignIn)
+                restore(appLinkVerifyTip)
                 restore(updateIntervalDays)
                 restore(launchPage)
                 restore(recentDownloadLabel)
