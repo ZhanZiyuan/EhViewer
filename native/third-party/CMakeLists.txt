@@ -35,7 +35,7 @@ option(XZ_TOOL_XZDEC OFF)
 FetchContent_Declare(
         liblzma
         GIT_REPOSITORY https://github.com/tukaani-project/xz.git
-        GIT_TAG 4b73f2ec19a99ef465282fbce633e8deb33691b3 # v5.8.3
+        GIT_TAG d3e650e63c110e830fd5391e7f8b45df0b91d3da # v5.8.4
 )
 
 FetchContent_MakeAvailable(liblzma)
@@ -108,7 +108,7 @@ set(LIBARCHIVE_PATCH
 FetchContent_Declare(
         libarchive
         GIT_REPOSITORY https://github.com/libarchive/libarchive.git
-        GIT_TAG ded82291ab41d5e355831b96b0e1ff49e24d8939 # v3.8.7
+        GIT_TAG 03036ffa409a2aa1c5bbad35be2202641a040fda # v3.8.11
         PATCH_COMMAND git apply --check -R ${LIBARCHIVE_PATCH} || git apply ${LIBARCHIVE_PATCH}
 )
 
