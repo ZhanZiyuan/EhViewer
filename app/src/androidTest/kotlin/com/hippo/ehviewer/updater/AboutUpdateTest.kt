@@ -57,42 +57,31 @@ class AboutUpdateTest {
             // Observe the initial value before dispatching the action. Keep collection off the
             // instrumentation event loop, which UiAutomator blocks while waiting for UI events.
             runBlocking {
-                withTimeout(5_000) {
-                    val ready = CompletableDeferred<Unit>()
-                    val changed = async(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
-                        Settings.useCIUpdateChannel.valueFlow().onEach {
-                            if (it == !expected) ready.complete(Unit)
-                        }.first { it == expected }
-                    }
-                    ready.await()
-                    assertEquals("Unexpected initial switch state", !expected, preference(channelTitle).isChecked)
-                    clickPreference(channelTitle)
-                    assertEquals(expected, changed.await())
+                val ready = CompletableDeferred<Unit>()
+                val changed = async(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+                    Settings.useCIUpdateChannel.valueFlow().onEach {
+                        if (it == !expected) ready.complete(Unit)
+                    }.first { it == expected }
                 }
+                withTimeout(5_000) { ready.await() }
+                assertEquals("Unexpected initial switch state", !expected, preference(channelTitle).isChecked)
+                clickPreference(channelTitle)
+                assertEquals(expected, withTimeout(5_000) { changed.await() })
             }
             assertTrue("Switch did not render $expected", preference(channelTitle).wait(Until.checked(expected), 5_000))
         }
-        fun setAppLinkNoticeDismissed(dismissed: Boolean) {
-            Settings.appLinkVerifyTip = dismissed
-            runBlocking {
-                withTimeout(5_000) {
-                    Settings.data.first { Settings.appLinkVerifyTip == dismissed }
-                }
-            }
-        }
         val saved = runBlocking { Settings.snapshot() }
         val channel = saved[Settings.useCIUpdateChannel]
-        val appLinkNoticeDismissed = Settings.appLinkVerifyTip
         runBlocking { setDownloadLocation(File(context.cacheDir, "about-smoke-downloads").apply { mkdirs() }.toOkioPath()) }
         Settings.edit(blocking = true) {
             it[needSignIn] = false
             it[updateIntervalDays] = 0
             it[launchPage] = 0
             it[recentDownloadLabel] = ""
+            // Domain verification can display a modal while this test navigates to Settings.
+            it[appLinkVerifyTipPreference] = true
         }
         try {
-            // Domain verification can display a modal while this test navigates to Settings.
-            setAppLinkNoticeDismissed(true)
             // MainActivity is singleTask. Give this test its own fresh activity stack without
             // clearing preferences, including when the platform rotation test ran first.
             val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -150,6 +139,7 @@ class AboutUpdateTest {
                     if (pref in saved) current[pref] = saved[pref] else current.remove(pref)
                 }
                 restore(needSignIn)
+                restore(appLinkVerifyTipPreference)
                 restore(updateIntervalDays)
                 restore(launchPage)
                 restore(recentDownloadLabel)
@@ -160,7 +150,6 @@ class AboutUpdateTest {
                 restore(downloadQuery)
                 restore(downloadFragment)
             }
-            setAppLinkNoticeDismissed(appLinkNoticeDismissed)
         }
     }
 }
