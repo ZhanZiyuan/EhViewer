@@ -1,10 +1,8 @@
 package com.hippo.ehviewer.updater
 
 import android.content.Intent
-import android.view.ViewConfiguration
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityNodeInfo
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -108,19 +106,25 @@ class AboutUpdateTest {
                         context.getString(R.string.scene_download_title, context.getString(R.string.download_all)),
                     ).joinToString("|", transform = Pattern::quote)
                     assertTrue("Main content is not ready", device.wait(Until.hasObject(By.pkg(context.packageName).text(Pattern.compile(mainTitles))), 15_000))
-                    var drawerStart = 0
+                    val window = Rect()
                     scenario.onActivity { activity ->
-                        val insets = requireNotNull(ViewCompat.getRootWindowInsets(activity.window.decorView))
-                        drawerStart = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).left + ViewConfiguration.get(activity).scaledTouchSlop
+                        val decor = activity.window.decorView
+                        val location = IntArray(2)
+                        decor.getLocationOnScreen(location)
+                        val (left, top) = location
+                        window.set(left, top, left + decor.width, top + decor.height)
                     }
-                    // The leftmost pixel belongs to the system Back gesture on gesture-navigation
-                    // devices. Start beyond that region so the app receives the drawer drag.
-                    assertTrue(drawerStart < device.displayWidth * 3 / 4)
-                    assertTrue("Drawer gesture rejected", device.swipe(drawerStart, device.displayHeight / 2, device.displayWidth * 3 / 4, device.displayHeight / 2, 30))
-                    if (!device.wait(Until.hasObject(By.text(context.getString(R.string.settings))), 3_000)) {
-                        assertTrue(UiScrollable(UiSelector().scrollable(true)).scrollTextIntoView(context.getString(R.string.settings)))
+                    // Keep the test gesture within the activity window, away from system navigation.
+                    assertFalse("App window has no bounds", window.isEmpty)
+                    val y = window.centerY()
+                    val start = window.left + window.width() / 4
+                    val end = window.right - window.width() / 4
+                    assertTrue("Drawer gesture rejected", device.swipe(start, y, end, y, 30))
+                    val settingsTitle = context.getString(R.string.settings)
+                    if (!device.wait(Until.hasObject(By.pkg(context.packageName).text(settingsTitle)), 3_000)) {
+                        assertTrue(UiScrollable(UiSelector().packageName(context.packageName).scrollable(true)).scrollTextIntoView(settingsTitle))
                     }
-                    clickPreference(context.getString(R.string.settings))
+                    clickPreference(settingsTitle)
                     clickPreference(context.getString(R.string.settings_about))
                     assertTrue(device.wait(Until.hasObject(By.text(context.getString(R.string.settings_about_declaration))), 10_000))
                     if (!device.hasObject(By.text(channelTitle))) {
