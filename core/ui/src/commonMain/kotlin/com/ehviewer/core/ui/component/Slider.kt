@@ -5,7 +5,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderDefaults.drawStopIndicator
-import androidx.compose.material3.SliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -30,18 +29,15 @@ fun Slider(
     colors: SliderColors = SliderDefaults.colors(),
     interactionSource: MutableInteractionSource = remember { MutableInteractionSource() },
 ) {
-    val trackRange = valueRange.first.toFloat()..valueRange.last.toFloat()
-    val state = remember(steps, trackRange) { SliderState(value.toFloat(), steps, trackRange) }
-    state.value = value.toFloat()
-
     Slider(
-        state = state,
+        value = value.toFloat(),
         onValueChange = { onValueChange(it.fastRoundToInt()) },
         modifier = modifier,
         enabled = enabled,
         onValueChangeFinished = onValueChangeFinished,
         colors = colors,
         interactionSource = interactionSource,
+        steps = steps,
         track = { sliderState ->
             SliderDefaults.Track(
                 sliderState = sliderState,
@@ -57,6 +53,7 @@ fun Slider(
                 },
             )
         },
+        valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
     )
 }
 

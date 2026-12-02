@@ -4,7 +4,7 @@
 
 ### 改进
 
-* 更新 Kotlin、Compose、AndroidX 及相关构建工具
+* 更新 Kotlin、AndroidX 及相关构建工具
 * 更新网络请求、图片加载、Rust 与原生归档相关依赖
 
 ## [1.15.16] - 2026-11-30
