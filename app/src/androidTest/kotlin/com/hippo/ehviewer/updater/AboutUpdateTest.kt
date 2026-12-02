@@ -74,19 +74,27 @@ class AboutUpdateTest {
             }
             assertTrue("Switch did not render $expected", preference(channelTitle).wait(Until.checked(expected), 5_000))
         }
+        fun setAppLinkNoticeDismissed(dismissed: Boolean) {
+            Settings.appLinkVerifyTip = dismissed
+            runBlocking {
+                withTimeout(5_000) {
+                    Settings.data.first { Settings.appLinkVerifyTip == dismissed }
+                }
+            }
+        }
         val saved = runBlocking { Settings.snapshot() }
         val channel = saved[Settings.useCIUpdateChannel]
+        val appLinkNoticeDismissed = Settings.appLinkVerifyTip
         runBlocking { setDownloadLocation(File(context.cacheDir, "about-smoke-downloads").apply { mkdirs() }.toOkioPath()) }
         Settings.edit(blocking = true) {
             it[needSignIn] = false
             it[updateIntervalDays] = 0
             it[launchPage] = 0
             it[recentDownloadLabel] = ""
-            // Domain verification can display a modal while this test navigates to Settings.
-            // Exercise the updater UI with the same preference as "Don't show again".
-            it[appLinkVerifyTip] = true
         }
         try {
+            // Domain verification can display a modal while this test navigates to Settings.
+            setAppLinkNoticeDismissed(true)
             // MainActivity is singleTask. Give this test its own fresh activity stack without
             // clearing preferences, including when the platform rotation test ran first.
             val intent = Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -138,7 +146,6 @@ class AboutUpdateTest {
                     if (pref in saved) current[pref] = saved[pref] else current.remove(pref)
                 }
                 restore(needSignIn)
-                restore(appLinkVerifyTip)
                 restore(updateIntervalDays)
                 restore(launchPage)
                 restore(recentDownloadLabel)
@@ -149,6 +156,7 @@ class AboutUpdateTest {
                 restore(downloadQuery)
                 restore(downloadFragment)
             }
+            setAppLinkNoticeDismissed(appLinkNoticeDismissed)
         }
     }
 }
