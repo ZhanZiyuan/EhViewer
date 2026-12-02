@@ -1,5 +1,5 @@
 [toolchain]
-channel = "nightly-2026-08-22"
+channel = "nightly-2026-12-01"
 components = ["rustfmt", "clippy", "rust-src"]
 targets = ["aarch64-linux-android", "thumbv7neon-linux-androideabi", "x86_64-linux-android"]
 profile = "minimal"
