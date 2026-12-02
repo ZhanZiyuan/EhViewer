@@ -105,10 +105,13 @@ set(LIBARCHIVE_PATCH
         ${CMAKE_CURRENT_LIST_DIR}/0001-Fix-zip_time-performance.patch
         ${CMAKE_CURRENT_LIST_DIR}/0002-Use-UTF-8-as-default-charset-on-bionic.patch
 )
+set(LIBARCHIVE_REVISION 03036ffa409a2aa1c5bbad35be2202641a040fda) # v3.8.11
 FetchContent_Declare(
         libarchive
         GIT_REPOSITORY https://github.com/libarchive/libarchive.git
-        GIT_TAG 03036ffa409a2aa1c5bbad35be2202641a040fda # v3.8.11
+        GIT_TAG ${LIBARCHIVE_REVISION}
+        # A checkout with local patches cannot be updated in place to a new revision.
+        SOURCE_DIR "${FETCHCONTENT_BASE_DIR}/libarchive-${LIBARCHIVE_REVISION}-src"
         PATCH_COMMAND git apply --check -R ${LIBARCHIVE_PATCH} || git apply ${LIBARCHIVE_PATCH}
 )
 
