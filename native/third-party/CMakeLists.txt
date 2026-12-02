@@ -106,18 +106,18 @@ set(LIBARCHIVE_PATCH
         ${CMAKE_CURRENT_LIST_DIR}/0002-Use-UTF-8-as-default-charset-on-bionic.patch
 )
 set(LIBARCHIVE_REVISION 03036ffa409a2aa1c5bbad35be2202641a040fda) # v3.8.11
+# Key the patched checkout and its FetchContent stamps to the same revision.
+set(LIBARCHIVE_CONTENT_NAME libarchive-${LIBARCHIVE_REVISION})
 FetchContent_Declare(
-        libarchive
+        ${LIBARCHIVE_CONTENT_NAME}
         GIT_REPOSITORY https://github.com/libarchive/libarchive.git
         GIT_TAG ${LIBARCHIVE_REVISION}
-        # A checkout with local patches cannot be updated in place to a new revision.
-        SOURCE_DIR "${FETCHCONTENT_BASE_DIR}/libarchive-${LIBARCHIVE_REVISION}-src"
         PATCH_COMMAND git apply --check -R ${LIBARCHIVE_PATCH} || git apply ${LIBARCHIVE_PATCH}
 )
 
-FetchContent_MakeAvailable(libarchive)
+FetchContent_MakeAvailable(${LIBARCHIVE_CONTENT_NAME})
 target_link_libraries(archive_static liblzma libnettle)
-include_directories(${libarchive_SOURCE_DIR}/libarchive)
+include_directories("${${LIBARCHIVE_CONTENT_NAME}_SOURCE_DIR}/libarchive")
 
 FetchContent_Declare(
         libwebp
