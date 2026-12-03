@@ -129,6 +129,37 @@ class ArchiveReaderIntegrationTest {
     }
 
     @Test
+    fun cbzNaturallySortsUtf8PagesAndSkipsComicInfo() = runBlocking {
+        val file = File.createTempFile("reader-utf8-", ".cbz", context.cacheDir)
+        try {
+            java.util.zip.ZipOutputStream(file.outputStream()).use { zip ->
+                val entries = listOf(
+                    "漫画/第10页.png" to "ten",
+                    "ComicInfo.xml" to "<ComicInfo/>",
+                    "漫画/第2页.png" to "two",
+                )
+                for ((name, content) in entries) {
+                    zip.putNextEntry(java.util.zip.ZipEntry(name))
+                    zip.write(content.encodeToByteArray())
+                    zip.closeEntry()
+                }
+            }
+            useArchivePageLoader(file.absolutePath.toPath(), passwdProvider = { error("Unexpected password request") }) { loader ->
+                assertEquals(2, loader.size)
+                for ((index, expected) in listOf(1 to "ten", 0 to "two", 1 to "ten")) {
+                    (loader.openSource(index) as ByteBufferSource).use { page ->
+                        val bytes = ByteArray(page.source.remaining())
+                        page.source.get(bytes)
+                        assertEquals(expected, bytes.decodeToString())
+                    }
+                }
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test
     fun actualImageDecoderConsumesReadonlyImagesAndTheGifWorkaround() = runBlocking {
         val bitmap = android.graphics.Bitmap.createBitmap(16, 16, android.graphics.Bitmap.Config.ARGB_8888)
         bitmap.eraseColor(android.graphics.Color.RED)
