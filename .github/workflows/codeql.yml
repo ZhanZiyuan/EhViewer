@@ -1,0 +1,151 @@
+name: CodeQL
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 3'
+
+permissions: {}
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      security-events: write
+    strategy: &languages
+      fail-fast: false
+      matrix:
+        include:
+          - language: java-kotlin
+            mode: manual
+          - language: rust
+            mode: none
+          - language: actions
+            mode: none
+    steps: &scan
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: ${{ matrix.language == 'java-kotlin' && '0' || '1' }}
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: matrix.language == 'java-kotlin'
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+
+      - name: Check Gradle launcher and daemon
+        if: matrix.language == 'java-kotlin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          java -version
+          info=$(./gradlew --version)
+          echo "$info"
+          required=$(cat .java-version)
+          launcher=$(awk '/^Launcher JVM:/ {print $3}' <<< "$info")
+          daemon=$(awk '/^Daemon JVM:/ {print $3}' <<< "$info")
+          if [[ -z "$required" || "${launcher%%.*}" != "$required" ||
+                ! -x "$daemon/bin/java" || ! "$daemon" -ef "$JAVA_HOME" ]]; then
+            echo "::error::Gradle must launch and run on the JDK selected by .java-version ($required)"
+            exit 1
+          fi
+
+      - name: Prepare Android and native build
+        if: matrix.language == 'java-kotlin'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake pkg-config libarchive-dev libwebp-dev
+          # CMake matches the AGP default installed in CI.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37' 'build-tools;37.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1'
+          rustup show active-toolchain
+          python3 - <<'PY'
+          import subprocess
+          import tomllib
+          from pathlib import Path
+
+          toolchain = tomllib.loads(Path("rust-toolchain.toml").read_text())["toolchain"]
+          active = subprocess.check_output(["rustup", "show", "active-toolchain"], text=True)
+          targets = subprocess.check_output(["rustup", "target", "list", "--installed"], text=True)
+          print(targets)
+          if not active.startswith(toolchain["channel"] + "-") or set(toolchain["targets"]) - set(targets.split()):
+              raise SystemExit("Active Rust toolchain or Android targets do not match rust-toolchain.toml")
+          PY
+
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.mode }}
+          dependency-caching: false
+          trap-caching: false
+
+      - name: Compile Android debug sources under CodeQL
+        if: matrix.language == 'java-kotlin'
+        run: >-
+          ./gradlew :app:assembleDebug --no-daemon --no-build-cache
+          --no-configuration-cache --console=plain
+
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        id: analysis
+        with:
+          category: /language:${{ matrix.language }}
+          wait-for-processing: true
+
+      - name: Verify Kotlin extraction in the finalized database
+        if: matrix.language == 'java-kotlin'
+        env:
+          DATABASES: ${{ steps.analysis.outputs.db-locations }}
+        shell: python
+        run: |
+          import json
+          import os
+          import subprocess
+          import zipfile
+          from pathlib import Path
+
+          database, = json.loads(os.environ["DATABASES"]).values()
+          root = Path.cwd().as_posix().lstrip("/") + "/"
+          with zipfile.ZipFile(Path(database) / "src.zip") as archive:
+              kotlin = {name.lstrip("/").removeprefix(root) for name in archive.namelist() if name.endswith(".kt")}
+          tracked = set(subprocess.check_output(["git", "ls-files", "*.kt"], text=True).splitlines())
+          print(f"{os.environ['GITHUB_SHA']} Kotlin files in {database} from this checkout")
+          for prefix in ("app/", "core/common/", "core/data/", "core/ui/", "core/i18n/",
+                         "build-logic/", "benchmark/", "tools/verification/"):
+              files = {name for name in kotlin if name.startswith(prefix)}
+              print(f"{prefix} tracked {len(files & tracked)}, generated {len(files - tracked)}")
+              if prefix == "core/i18n/":
+                  print(*sorted(files), sep="\n")
+          samples = {
+              "app/src/main/kotlin/com/hippo/ehviewer/ui/MainActivity.kt",
+              "core/data/src/commonMain/kotlin/com/ehviewer/core/network/EhCookieStore.kt",
+              "core/common/src/commonMain/kotlin/com/ehviewer/core/util/Flow.kt",
+              "core/ui/src/commonMain/kotlin/com/ehviewer/core/ui/component/Card.kt",
+          }
+          print(*sorted(samples & kotlin), sep="\n")
+          if samples - kotlin:
+              raise SystemExit(f"Missing from CodeQL source archive: {sorted(samples - kotlin)}")
+
+  # GitHub accepts code scanning uploads for pull_request even with a read-only token.
+  analyze-pr:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      security-events: read
+    strategy: *languages
+    steps: *scan
