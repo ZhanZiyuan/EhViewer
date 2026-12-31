@@ -42,9 +42,22 @@ baselineProfile {
 }
 
 dependencies {
+    // Resolving the tested APK also traverses moko-resources' JVM graphics stack.
+    val commonsIo = libs.tooling.io.get()
+    components.withModule("org.apache.xmlgraphics:xmlgraphics-commons") {
+        allVariants {
+            withDependencyConstraints {
+                add("${commonsIo.module}:${commonsIo.version}")
+            }
+        }
+    }
     implementation(libs.androidx.junit)
     implementation(libs.androidx.uiautomator)
     implementation(libs.androidx.benchmark.macro.junit4)
+    constraints {
+        implementation(libs.benchmark.wire)
+        implementation(libs.benchmark.wireJvm)
+    }
 }
 
 androidComponents {
