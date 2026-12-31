@@ -71,8 +71,13 @@ jobs:
             }
             git merge-base --is-ancestor "$source_sha" refs/remotes/origin/main || { echo "::error::Source is not merged into main."; exit 1; }
             # Exclude PR runs even when manually retrying publication.
-            gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$source_sha" \
-              --jq '.workflow_runs | any(.head_branch == "main" and .conclusion == "success" and (.event == "push" or .event == "schedule" or .event == "workflow_dispatch"))' | grep -qx true || { echo "::error::Successful main CI is required for this commit."; exit 1; }
+            ci_ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$source_sha" \
+              --jq '.workflow_runs | any(.head_branch == "main" and .conclusion == "success" and (.event == "push" or .event == "schedule" or .event == "workflow_dispatch"))') || {
+              echo "::error::Could not query main CI for this commit."; exit 1;
+            }
+            [[ "$ci_ok" == true ]] || {
+              echo "::error::Successful main CI is required for this commit."; exit 1;
+            }
           fi
           build=true
           if gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > "$RUNNER_TEMP/existing-release.json" 2> "$RUNNER_TEMP/release-query-error"; then
