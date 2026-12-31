@@ -30,6 +30,9 @@ kotlin {
 
 dependencies {
     add("kspAndroid", libs.androidx.room.compiler)
+    constraints {
+        add("kspAndroid", libs.tooling.guava)
+    }
 }
 
 room {

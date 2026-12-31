@@ -1,3 +1,11 @@
+buildscript {
+    dependencies.constraints {
+        libs.bundles.android.tools.get().forEach { add("classpath", it) }
+        // AboutLibraries uses Ivy during license collection.
+        add("classpath", libs.tooling.ivy)
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.kotlin.multiplatform.library) apply false
@@ -16,4 +24,16 @@ plugins {
     alias(libs.plugins.composeCompilerReportGenerator) apply false
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.baselineprofile) apply false
+}
+
+// Lint runs in its own configuration, separate from the AGP plugin classpath.
+val androidTools = libs.bundles.android.tools.get().map { "${it.module}:${it.version}" }
+subprojects {
+    dependencies.components.withModule("com.android.tools.lint:lint-gradle") {
+        allVariants {
+            withDependencyConstraints {
+                androidTools.forEach { add(it) }
+            }
+        }
+    }
 }
