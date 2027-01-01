@@ -187,12 +187,10 @@ fun AnimatedVisibilityScope.AdvancedScreen(navigator: DestinationsNavigator) = S
             )
             if (isCronetAvailable) {
                 val enableCronet = Settings.enableCronet.asMutableState()
-                if (BuildConfig.DEBUG || !enableCronet.value) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_advanced_enable_cronet),
-                        state = enableCronet,
-                    )
-                }
+                SwitchPreference(
+                    title = stringResource(R.string.settings_advanced_enable_cronet),
+                    state = enableCronet,
+                )
                 AnimatedVisibility(enableCronet.value) {
                     SwitchPreference(
                         title = stringResource(id = R.string.settings_advanced_enable_quic),

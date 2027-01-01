@@ -321,4 +321,6 @@
     <string name="settings_eh_show_gallery_pages_summary">Die Galerieseitenzahle in der Galerieliste anzeigen</string>
     <string name="dark_theme_follow_system">System folgen</string>
 
+    <string name="settings_advanced_enable_quic">QUIC-Unterstützung</string>
+    <string name="license">Lizenz</string>
 </resources>

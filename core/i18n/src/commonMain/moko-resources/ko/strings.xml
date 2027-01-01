@@ -363,4 +363,6 @@
     <string name="dark_theme_follow_system">시스템 설정</string>
     <string name="dark_theme_off">항상 꺼짐</string>
     <string name="dark_theme_on">항상 켜짐</string>
+    <string name="settings_advanced_enable_quic">QUIC 지원</string>
+    <string name="license">라이선스</string>
 </resources>
