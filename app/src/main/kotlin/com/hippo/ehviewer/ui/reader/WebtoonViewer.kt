@@ -86,6 +86,7 @@ fun WebtoonViewer(
             PagerItem(
                 page = page,
                 pageLoader = pageLoader,
+                webtoon = true,
                 contentScale = ContentScale.FillWidth,
             )
         }

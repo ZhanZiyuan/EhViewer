@@ -59,6 +59,7 @@ import com.hippo.ehviewer.image.Image
 import com.hippo.ehviewer.util.AdsPlaceholderFile
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.update
 
 @Composable
 fun PagerItem(
@@ -67,17 +68,18 @@ fun PagerItem(
     contentScale: ContentScale,
     modifier: Modifier = Modifier,
     contentModifier: Modifier = Modifier,
+    webtoon: Boolean = false,
 ) {
-    LaunchedEffect(Unit) {
-        pageLoader.request(page.index)
+    LaunchedEffect(page) {
+        pageLoader.request(page.index, webtoon)
         // In case page loader restart
         page.statusFlow.drop(1).collect {
             if (page.statusFlow.value == PageStatus.Queued) {
-                pageLoader.request(page.index)
+                pageLoader.request(page.index, webtoon)
             }
         }
     }
-    DisposableEffect(Unit) {
+    DisposableEffect(page) {
         onDispose {
             pageLoader.cancelRequest(page.index)
         }
@@ -109,15 +111,17 @@ fun PagerItem(
         }
         is PageStatus.Ready -> {
             val image = state.image
-            var painter by remember { mutableStateOf<Painter?>(null) }
+            var painter by remember(image) { mutableStateOf<Painter?>(null) }
             LaunchedEffect(image) {
                 if (image.pin()) {
-                    painter = image.toPainter()
                     try {
+                        painter = image.toPainter()
                         awaitCancellation()
                     } finally {
                         if (image.unpin()) {
-                            pageLoader.notifyPageWait(page.index)
+                            page.statusFlow.update {
+                                if (it is PageStatus.Ready && it.image === image) PageStatus.Queued else it
+                            }
                         }
                     }
                 }
@@ -182,7 +186,7 @@ private fun Image.toPainter() = when (val image = innerImage) {
     else -> unreachable()
 }
 
-private const val DEFAULT_ASPECT = 1 / 1.4125f
+internal const val DEFAULT_ASPECT = 1 / 1.4125f
 
 private val invertMatrix = ColorMatrix(
     floatArrayOf(

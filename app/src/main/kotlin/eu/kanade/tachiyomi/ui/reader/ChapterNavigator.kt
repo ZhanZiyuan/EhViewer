@@ -49,6 +49,7 @@ fun ChapterNavigator(
     currentPage: Int,
     totalPages: Int,
     onSliderValueChange: (Int) -> Unit,
+    onSliderValueChangeFinished: () -> Unit,
     containerColor: Color,
 ) = CompositionLocalProvider(LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     val windowSizeClass = LocalWindowSizeClass.current
@@ -77,6 +78,7 @@ fun ChapterNavigator(
                 valueRange = 1..totalPages,
                 steps = steps,
                 onValueChange = onSliderValueChange,
+                onValueChangeFinished = onSliderValueChangeFinished,
                 maxTickCount = maxTickCount,
                 interactionSource = interactionSource,
             )

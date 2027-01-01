@@ -35,6 +35,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.colorResource
 import arrow.core.Either
 import arrow.core.Either.Companion.catch
@@ -71,6 +73,7 @@ import com.hippo.ehviewer.download.DownloadManager
 import com.hippo.ehviewer.download.archiveFile
 import com.hippo.ehviewer.gallery.Page
 import com.hippo.ehviewer.gallery.PageLoader
+import com.hippo.ehviewer.gallery.PageSlots
 import com.hippo.ehviewer.gallery.PageStatus
 import com.hippo.ehviewer.gallery.status
 import com.hippo.ehviewer.gallery.unblock
@@ -196,6 +199,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
         info?.simpleTags?.any { it.endsWith("webtoon") } == true
     }
     val showSeekbar by Settings.showReaderSeekbar.collectAsState()
+    val previewsEnabled by Settings.showReaderPreviews.collectAsState()
     val readingMode by Settings.readingMode.collectAsState {
         when (val mode = ReadingModeType.fromPreference(it)) {
             ReadingModeType.DEFAULT -> if (webtoon) ReadingModeType.WEBTOON else ReadingModeType.RIGHT_TO_LEFT
@@ -215,11 +219,21 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             uiController.showTransientSystemBarsBySwipe = false
         }
     }
-    val lazyListState = rememberLazyListState(LazyLayoutCacheWindow(SCROLL_FRACTION, SCROLL_FRACTION), pageLoader.startPage)
-    val pagerState = rememberPagerState(pageLoader.startPage) { pageLoader.size }
-    val syncState = rememberSliderPagerDoubleSyncState(lazyListState, pagerState, pageLoader)
-    var appbarVisible by remember { mutableStateOf(false) }
     val isWebtoon by rememberUpdatedState(ReadingModeType.isWebtoon(readingMode))
+    val mode by Settings.doublePageMode.collectAsState()
+    val cover by Settings.doublePageCover.collectAsState()
+    val window = LocalWindowInfo.current.containerSize
+    val doublePage = useDoublePage(mode, isWebtoon, window.width, window.height)
+    val wide = if (doublePage) pageLoader.widePages.collectAsState().value else null
+    val slots = remember(doublePage, cover, wide) { PageSlots(pageLoader.size, doublePage, cover, wide) }
+    val position = rememberReaderPosition(pageLoader)
+    val lazyListState = rememberLazyListState(LazyLayoutCacheWindow(SCROLL_FRACTION, SCROLL_FRACTION), position.index)
+    val pagerState = rememberPagerState(slots.slotOf(position.index)) { slots.size }
+    var appbarVisible by remember { mutableStateOf(false) }
+    // A disappearing slider may not dispatch a final gesture callback.
+    LaunchedEffect(appbarVisible, showSeekbar) {
+        if (!appbarVisible || !showSeekbar) position.finishDrag()
+    }
     val focusRequester = remember { FocusRequester() }
     Box(
         Modifier.keyEventHandler(
@@ -232,7 +246,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
         LaunchedEffect(Unit) {
             focusRequester.requestFocus()
         }
-        syncState.Sync(isWebtoon) { appbarVisible = false }
+        position.Sync(isWebtoon, slots, lazyListState, pagerState, pageLoader) { appbarVisible = false }
         val bgColor by collectBackgroundColorAsState()
         val isDarkTheme = isSystemInDarkTheme()
         LaunchedEffect(isDarkTheme) {
@@ -287,16 +301,16 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             GalleryPager(
                 type = readingMode,
                 pagerState = pagerState,
+                slots = slots,
                 lazyListState = lazyListState,
                 pageLoader = pageLoader,
                 showNavigationOverlay = showNavigationOverlay,
                 onNavigationModeChange = { showNavigationOverlay = true },
                 onSelectPage = onSelectPage,
                 onMenuRegionClick = { appbarVisible = !appbarVisible },
-                modifier = Modifier.background(bgColor).pointerInput(syncState) {
+                modifier = Modifier.background(bgColor).pointerInput(position) {
                     awaitEachGesture {
                         waitForUpOrCancellation()
-                        syncState.reset()
                         showNavigationOverlay = false
                     }
                 }.fillMaxSize().windowInsetsPadding(insets),
@@ -333,7 +347,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
         if (showPageNumber && !appbarVisible) {
             CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.bodySmall) {
                 PageIndicatorText(
-                    currentPage = syncState.sliderValue,
+                    currentPage = position.index + 1,
                     totalPages = pageLoader.size,
                     modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding(),
                 )
@@ -344,9 +358,17 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             title = pageLoader.title,
             isRtl = readingMode == ReadingModeType.RIGHT_TO_LEFT,
             showSeekBar = showSeekbar,
-            currentPage = syncState.sliderValue,
+            currentPage = position.index + 1,
             totalPages = pageLoader.size,
-            onSliderValueChange = syncState::sliderScrollTo,
+            onSliderValueChange = { position.seek(it, drag = true) },
+            onSliderValueChangeFinished = position::finishDrag,
+            previews = { background ->
+                if (showPreviews(appbarVisible, showSeekbar, previewsEnabled, pageLoader.size)) {
+                    ReaderPreviews(pageLoader, position.index + 1, readingMode == ReadingModeType.RIGHT_TO_LEFT, background) {
+                        position.seek(it)
+                    }
+                }
+            },
             onClickSettings = {
                 launch {
                     dialog { cont ->

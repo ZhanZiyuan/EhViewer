@@ -371,4 +371,10 @@
     <string name="dark_theme_follow_system">Sigue el sistema</string>
     <string name="settings_advanced_enable_quic">Compatibilidad con QUIC</string>
     <string name="license">Licencia</string>
+    <string name="pref_double_page">Vista doble</string>
+    <string name="pref_double_page_always">Siempre</string>
+    <string name="pref_double_page_landscape">Solo en horizontal</string>
+    <string name="pref_double_page_cover">Mostrar la primera página sola</string>
+    <string name="pref_show_reader_previews">Mostrar miniaturas de página</string>
+    <string name="pref_double_page_never">Nunca</string>
 </resources>

@@ -2,17 +2,26 @@ package com.hippo.ehviewer.ui.reader
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,8 +32,10 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FixedScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.times
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import arrow.core.partially1
@@ -32,6 +43,7 @@ import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.collectAsState
 import com.hippo.ehviewer.gallery.Page
 import com.hippo.ehviewer.gallery.PageLoader
+import com.hippo.ehviewer.gallery.PageSlots
 import com.hippo.ehviewer.gallery.PageStatus
 import com.hippo.ehviewer.gallery.statusObserved
 import eu.kanade.tachiyomi.ui.reader.viewer.NavigationRegions
@@ -55,6 +67,7 @@ import me.saket.telephoto.zoomable.zoomable
 @Composable
 fun PagerViewer(
     pagerState: PagerState,
+    slots: PageSlots,
     isRtl: Boolean,
     isVertical: Boolean,
     pageLoader: PageLoader,
@@ -74,41 +87,12 @@ fun PagerViewer(
             pagerState.layoutInfo.viewportSize.toSize()
         }
     }
-    if (isVertical) {
-        VerticalPager(
-            state = pagerState,
-            modifier = modifier,
-            beyondViewportPageCount = 1,
-            key = { it },
-        ) { index ->
-            val page = items[index]
+    val content: @Composable PagerScope.(Int) -> Unit = { index ->
+        val slot = slots[index]
+        key(slot) {
             PageContainer(
-                page = page,
-                pageLoader = pageLoader,
-                isRtl = false,
-                scaleType = scaleType,
-                landscapeZoom = landscapeZoom,
-                alignment = alignment,
-                layoutSize = layoutSize,
-                navigator = navigator,
-                pagerState = pagerState,
-                onSelectPage = onSelectPage,
-                onMenuRegionClick = onMenuRegionClick,
-                scope = scope,
-            )
-        }
-    } else {
-        val isRtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
-        HorizontalPager(
-            state = pagerState,
-            modifier = modifier,
-            beyondViewportPageCount = 1,
-            reverseLayout = isRtl xor isRtlLayout,
-            key = { it },
-        ) { index ->
-            val page = items[index]
-            PageContainer(
-                page = page,
+                page = items[slot.first],
+                partner = if (slot.last != slot.first) items[slot.last] else null,
                 pageLoader = pageLoader,
                 isRtl = isRtl,
                 scaleType = scaleType,
@@ -123,11 +107,47 @@ fun PagerViewer(
             )
         }
     }
+    if (isVertical) {
+        VerticalPager(
+            state = pagerState,
+            modifier = modifier,
+            beyondViewportPageCount = 1,
+            key = { slots[it].first },
+            pageContent = content,
+        )
+    } else {
+        val isRtlLayout = LocalLayoutDirection.current == LayoutDirection.Rtl
+        HorizontalPager(
+            state = pagerState,
+            modifier = modifier,
+            beyondViewportPageCount = 1,
+            reverseLayout = isRtl xor isRtlLayout,
+            key = { slots[it].first },
+            pageContent = content,
+        )
+    }
+}
+
+private val PageStatus.aspect: Float
+    get() {
+        val size = when (this) {
+            is PageStatus.Ready -> image.intrinsicSize
+            is PageStatus.Blocked -> ad.intrinsicSize
+            else -> return DEFAULT_ASPECT
+        }
+        return size.width.toFloat() / size.height
+    }
+
+internal fun hitPartner(bounds: Rect, point: Offset, firstWidth: Int, width: Int, rtl: Boolean): Boolean? {
+    if (firstWidth !in 1 until width || !bounds.contains(point)) return null
+    val split = bounds.left + bounds.width * (if (rtl) width - firstWidth else firstWidth) / width
+    return if (rtl) point.x < split else point.x >= split
 }
 
 @Composable
 private fun PageContainer(
     page: Page,
+    partner: Page?,
     pageLoader: PageLoader,
     isRtl: Boolean,
     scaleType: Int,
@@ -144,7 +164,17 @@ private fun PageContainer(
     val isRtl by rememberUpdatedState(isRtl)
     val zoomableState = rememberZoomableState(zoomSpec = PagerZoomSpec)
     val status = page.statusObserved
-    if (status is PageStatus.Ready && layoutSize != Size.Zero) {
+    val first = status.aspect
+    val second = partner?.statusObserved?.aspect ?: 0f
+    var pairSize by remember { mutableStateOf(IntSize.Zero) }
+    var firstWidth by remember { mutableIntStateOf(0) }
+    if (partner != null) {
+        LaunchedEffect(pairSize) {
+            if (pairSize != IntSize.Zero) {
+                zoomableState.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(pairSize.toSize()))
+            }
+        }
+    } else if (status is PageStatus.Ready && layoutSize != Size.Zero) {
         val size = status.image.intrinsicSize.toSize()
         val contentScale = ContentScale.fromPreferences(scaleType, size, layoutSize)
         zoomableState.contentScale = contentScale
@@ -186,7 +216,16 @@ private fun PageContainer(
             }
         }
     }
-    val onLongClick = { _: Offset -> onSelectPage(page) }
+    val onLongClick: (Offset) -> Unit = { point ->
+        if (partner == null) {
+            onSelectPage(page)
+        } else {
+            val bounds = with(zoomableState.coordinateSystem) {
+                contentBounds(false).rectIn(CoordinateSpace.Viewport)
+            }
+            hitPartner(bounds, point, firstWidth, pairSize.width, isRtl)?.let { onSelectPage(if (it) partner else page) }
+        }
+    }
     val onTap: ZoomableState?.(Offset) -> Unit = { offset ->
         scope.launch {
             with(pagerState) {
@@ -224,21 +263,37 @@ private fun PageContainer(
             }
         }
     }
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        PagerItem(
-            page = page,
-            pageLoader = pageLoader,
-            contentScale = ContentScale.Inside,
-            modifier = Modifier.pointerInput(onTap) {
-                detectTapGestures(onLongPress = onLongClick, onTap = onTap.partially1(null))
-            },
-            contentModifier = Modifier.zoomable(
-                state = zoomableState,
-                onClick = onTap.partially1(zoomableState),
-                onLongClick = onLongClick,
-                onDoubleClick = DoubleTapZoom,
-            ),
-        )
+    val zoom = Modifier.zoomable(
+        state = zoomableState,
+        onClick = onTap.partially1(zoomableState),
+        onLongClick = onLongClick,
+        onDoubleClick = DoubleTapZoom,
+    )
+    if (partner == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            PagerItem(
+                page = page,
+                pageLoader = pageLoader,
+                contentScale = ContentScale.Inside,
+                modifier = Modifier.pointerInput(onTap) {
+                    detectTapGestures(onLongPress = onLongClick, onTap = onTap.partially1(null))
+                },
+                contentModifier = zoom,
+            )
+        }
+    } else {
+        Box(Modifier.fillMaxSize().then(zoom), contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
+                Row(Modifier.aspectRatio(first + second).onSizeChanged { pairSize = it }) {
+                    Box(Modifier.weight(first).fillMaxHeight().onSizeChanged { firstWidth = it.width }, contentAlignment = Alignment.Center) {
+                        PagerItem(page, pageLoader, ContentScale.Fit)
+                    }
+                    Box(Modifier.weight(second).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        PagerItem(partner, pageLoader, ContentScale.Fit)
+                    }
+                }
+            }
+        }
     }
 }
 

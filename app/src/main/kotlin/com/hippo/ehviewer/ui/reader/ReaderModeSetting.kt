@@ -23,6 +23,8 @@ import com.hippo.ehviewer.asMutableState
 import eu.kanade.tachiyomi.ui.reader.setting.OrientationType
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType
 
+internal fun useDoublePage(mode: Int, webtoon: Boolean, width: Int, height: Int) = !webtoon && (mode == 1 || mode == 2 && width > height)
+
 @Composable
 fun ReaderModeSetting(isWebtoon: Boolean) = Column(modifier = Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
     SpinnerChoice(
@@ -54,6 +56,23 @@ private fun PagerSetting() = Column {
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+    val doublePageMode = Settings.doublePageMode.asMutableState()
+    SpinnerChoice(
+        title = stringResource(R.string.pref_double_page),
+        entries = arrayOf(
+            stringResource(R.string.pref_double_page_never),
+            stringResource(R.string.pref_double_page_always),
+            stringResource(R.string.pref_double_page_landscape),
+        ),
+        values = listOf(0, 1, 2),
+        field = doublePageMode,
+    )
+    AnimatedVisibility(visible = doublePageMode.value != 0) {
+        SwitchChoice(
+            title = stringResource(R.string.pref_double_page_cover),
+            field = Settings.doublePageCover.asMutableState(),
+        )
+    }
     val pagerNav = Settings.readerPagerNav.asMutableState()
     SpinnerChoice(
         title = stringResource(id = R.string.pref_viewer_nav),

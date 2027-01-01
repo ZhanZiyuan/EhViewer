@@ -628,4 +628,10 @@
     <string name="download_order_filter_hint">请在全部下载或单个下载标签的列表中关闭分组，并清除搜索和状态筛选后再拖动。</string>
     <string name="download_order_save_failed">无法保存下载顺序。</string>
     <string name="download_options">下载选项</string>
+    <string name="pref_double_page">双页阅读</string>
+    <string name="pref_double_page_always">始终启用</string>
+    <string name="pref_double_page_landscape">仅横屏启用</string>
+    <string name="pref_double_page_cover">首页单独显示</string>
+    <string name="pref_show_reader_previews">显示页面缩略图</string>
+    <string name="pref_double_page_never">从不启用</string>
 </resources>
