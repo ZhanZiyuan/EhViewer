@@ -20,6 +20,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -39,6 +40,7 @@ fun BoxScope.ReaderAppBars(
     totalPages: Int,
     onSliderValueChange: (Int) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
+    previews: @Composable (Color) -> Unit,
     onClickSettings: () -> Unit,
 ) {
     val backgroundColor = BottomAppBarDefaults.containerColor.copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
@@ -64,6 +66,7 @@ fun BoxScope.ReaderAppBars(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (showSeekBar && totalPages > 1) {
+                previews(backgroundColor)
                 ChapterNavigator(
                     isRtl = isRtl,
                     currentPage = currentPage,

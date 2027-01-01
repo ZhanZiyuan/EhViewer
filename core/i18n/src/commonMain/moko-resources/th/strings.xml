@@ -380,4 +380,5 @@
     <string name="pref_double_page_always">เสมอ</string>
     <string name="pref_double_page_landscape">แนวนอนเท่านั้น</string>
     <string name="pref_double_page_cover">แสดงหน้าแรกแยกต่างหาก</string>
+    <string name="pref_show_reader_previews">แสดงภาพขนาดย่อของหน้า</string>
 </resources>

@@ -23,11 +23,14 @@ import androidx.compose.ui.unit.IntSize
 import coil3.BitmapImage
 import coil3.compose.AsyncImagePainter.State
 import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
 import com.ehviewer.core.model.GalleryPreview
 import com.ehviewer.core.model.V2GalleryPreview
 import com.ehviewer.core.ui.component.CrystalCard
 import com.hippo.ehviewer.ktbuilder.imageRequest
 import com.hippo.ehviewer.ui.tools.shouldCrop
+
+internal fun canCropPreview(width: Int, height: Int, offset: Int, clipWidth: Int, clipHeight: Int) = clipWidth > 1 && clipHeight > 1 && offset in 0..(width - (clipWidth - 1)) && clipHeight - 1 <= height
 
 @Composable
 @NonRestartableComposable
@@ -40,17 +43,20 @@ fun EhPreviewCard(
     model: GalleryPreview,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    localRequest: ImageRequest? = null,
 ) {
     var contentScale by remember(model) { mutableStateOf(ContentScale.Fit) }
-    val request = requestOf(model)
+    val request = localRequest ?: requestOf(model)
     val painter = rememberAsyncImagePainter(
         model = request,
         transform = {
             if (it is State.Success && model is V2GalleryPreview) {
                 with(model) {
+                    val bitmap = (it.result.image as? BitmapImage)?.bitmap ?: return@with it
+                    if (!canCropPreview(bitmap.width, bitmap.height, offsetX, clipWidth, clipHeight)) return@with it
                     it.copy(
                         painter = BitmapPainter(
-                            (it.result.image as BitmapImage).bitmap.asImageBitmap(),
+                            bitmap.asImageBitmap(),
                             IntOffset(offsetX, 0),
                             IntSize(clipWidth - 1, clipHeight - 1),
                         ),

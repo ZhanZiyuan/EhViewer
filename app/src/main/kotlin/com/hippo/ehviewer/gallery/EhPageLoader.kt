@@ -25,6 +25,8 @@ suspend inline fun <T> useEhPageLoader(
         queen.awaitReady()
         val loader = install(
             object : PageLoader(this, info, startPage, queen.size, info.hasAds) {
+                override val allowRemotePreviews get() = queen.spiderDen.downloadDir == null
+
                 override val title by lazy { EhUtils.getSuitableTitle(info) }
 
                 override fun getImageExtension(index: Int) = queen.getExtension(index)

@@ -147,6 +147,9 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
         }
     }
 
+    // Archives have no remote preview source, including managed CBZ files with gallery metadata.
+    open val allowRemotePreviews: Boolean get() = false
+
     abstract val title: String
 
     protected abstract fun getImageExtension(index: Int): String?

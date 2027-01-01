@@ -131,6 +131,7 @@ import com.hippo.ehviewer.ui.main.GalleryDetailErrorTip
 import com.hippo.ehviewer.ui.main.GalleryDetailHeaderCard
 import com.hippo.ehviewer.ui.main.GalleryTags
 import com.hippo.ehviewer.ui.main.TorrentList
+import com.hippo.ehviewer.ui.main.previewPages
 import com.hippo.ehviewer.ui.modifyFavorites
 import com.hippo.ehviewer.ui.navToReader
 import com.hippo.ehviewer.ui.openBrowser
@@ -258,7 +259,7 @@ fun GalleryDetailContent(
         }
     }
 
-    val previews = galleryDetail?.collectPreviewItems()
+    val previews = galleryDetail?.takeIf { it.previewList.isNotEmpty() }?.collectPreviewItems()
     when {
         !windowSizeClass.isExpanded -> FastScrollLazyVerticalGrid(
             columns = GridCells.Fixed(thumbColumns),
@@ -794,7 +795,7 @@ context(_: Context)
 private fun GalleryDetail.collectPreviewItems() = rememberInVM(previewList) {
     val pageSize = previewList.size
     val pages = pages
-    val previewPagesMap = previewList.associateBy { it.position } as MutableMap
+    val previews = previewPages()
     Pager(
         PagingConfig(
             pageSize = pageSize,
@@ -810,18 +811,15 @@ private fun GalleryDetail.collectPreviewItems() = rememberInVM(previewList) {
                 val up = getOffset(params, key, pages)
                 val end = (up + getLimit(params, key) - 1).coerceAtMost(pages - 1)
                 runSuspendCatching {
-                    (up..end).filterNot { it in previewPagesMap }.map { it / pageSize }.toSet()
-                        .parMap(concurrency = Settings.multiThreadDownload.value) { page ->
-                            val url = EhUrl.getGalleryDetailUrl(gid, token, page)
-                            EhEngine.getPreviewList(url).previews
-                        }.flattenForEach {
-                            previewPagesMap[it.position] = it
+                    (up / pageSize..end / pageSize)
+                        .parMap(concurrency = Settings.multiThreadDownload.value) { page -> previews.load(page) }
+                        .flattenForEach {
                             if (Settings.preloadThumbAggressively.value) {
                                 imageRequest(it) { justDownload() }.executeIn(viewModelScope)
                             }
                         }
-                }.foldToLoadResult {
-                    val r = (up..end).map { requireNotNull(previewPagesMap[it]) }
+                    (up..end).map { requireNotNull(previews[it]) }
+                }.foldToLoadResult { r ->
                     val prevK = if (up <= 0 || r.isEmpty()) null else up
                     val nextK = if (end == pages - 1) null else end + 1
                     LoadResult.Page(r, prevK, nextK, up, pages - end - 1)

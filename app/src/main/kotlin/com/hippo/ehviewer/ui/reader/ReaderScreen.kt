@@ -199,6 +199,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
         info?.simpleTags?.any { it.endsWith("webtoon") } == true
     }
     val showSeekbar by Settings.showReaderSeekbar.collectAsState()
+    val previewsEnabled by Settings.showReaderPreviews.collectAsState()
     val readingMode by Settings.readingMode.collectAsState {
         when (val mode = ReadingModeType.fromPreference(it)) {
             ReadingModeType.DEFAULT -> if (webtoon) ReadingModeType.WEBTOON else ReadingModeType.RIGHT_TO_LEFT
@@ -229,6 +230,10 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
     val lazyListState = rememberLazyListState(LazyLayoutCacheWindow(SCROLL_FRACTION, SCROLL_FRACTION), position.index)
     val pagerState = rememberPagerState(slots.slotOf(position.index)) { slots.size }
     var appbarVisible by remember { mutableStateOf(false) }
+    // A disappearing slider may not dispatch a final gesture callback.
+    LaunchedEffect(appbarVisible, showSeekbar) {
+        if (!appbarVisible || !showSeekbar) position.finishDrag()
+    }
     val focusRequester = remember { FocusRequester() }
     Box(
         Modifier.keyEventHandler(
@@ -357,6 +362,13 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
             totalPages = pageLoader.size,
             onSliderValueChange = { position.seek(it, drag = true) },
             onSliderValueChangeFinished = position::finishDrag,
+            previews = { background ->
+                if (showPreviews(appbarVisible, showSeekbar, previewsEnabled, pageLoader.size)) {
+                    ReaderPreviews(pageLoader, position.index + 1, readingMode == ReadingModeType.RIGHT_TO_LEFT, background) {
+                        position.seek(it)
+                    }
+                }
+            },
             onClickSettings = {
                 launch {
                     dialog { cont ->

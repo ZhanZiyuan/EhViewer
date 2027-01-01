@@ -327,4 +327,5 @@
     <string name="pref_double_page_always">Immer</string>
     <string name="pref_double_page_landscape">Nur im Querformat</string>
     <string name="pref_double_page_cover">Erste Seite einzeln anzeigen</string>
+    <string name="pref_show_reader_previews">Seitenvorschau anzeigen</string>
 </resources>

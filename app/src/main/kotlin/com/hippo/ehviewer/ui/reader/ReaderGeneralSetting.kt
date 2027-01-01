@@ -29,10 +29,17 @@ fun ReaderGeneralSetting() = Column(modifier = Modifier.verticalScroll(rememberS
         title = stringResource(id = R.string.pref_show_page_number),
         field = Settings.showPageNumber.asMutableState(),
     )
+    val seekbar = Settings.showReaderSeekbar.asMutableState()
     SwitchChoice(
         title = stringResource(id = R.string.pref_show_reader_seekbar),
-        field = Settings.showReaderSeekbar.asMutableState(),
+        field = seekbar,
     )
+    AnimatedVisibility(visible = seekbar.value) {
+        SwitchChoice(
+            title = stringResource(R.string.pref_show_reader_previews),
+            field = Settings.showReaderPreviews.asMutableState(),
+        )
+    }
     SwitchChoice(
         title = stringResource(id = R.string.pref_double_tap_to_zoom),
         field = Settings.doubleTapToZoom.asMutableState(),

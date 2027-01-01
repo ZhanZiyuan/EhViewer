@@ -510,4 +510,5 @@
     <string name="pref_double_page_always">一律啟用</string>
     <string name="pref_double_page_landscape">只限橫向</string>
     <string name="pref_double_page_cover">單獨顯示第一頁</string>
+    <string name="pref_show_reader_previews">顯示頁面縮圖</string>
 </resources>
