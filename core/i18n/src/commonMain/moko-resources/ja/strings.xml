@@ -624,4 +624,8 @@
     <string name="download_order_filter_hint">並べ替えるには、すべてのダウンロードまたは単一ラベルのリストで、グループ化・検索・状態フィルターを解除してください。</string>
     <string name="download_order_save_failed">ダウンロードの順序を保存できませんでした。</string>
     <string name="download_options">ダウンロードのオプション</string>
+    <string name="pref_double_page">見開き表示</string>
+    <string name="pref_double_page_always">常に有効</string>
+    <string name="pref_double_page_landscape">横向きのみ</string>
+    <string name="pref_double_page_cover">最初のページを単独で表示</string>
 </resources>

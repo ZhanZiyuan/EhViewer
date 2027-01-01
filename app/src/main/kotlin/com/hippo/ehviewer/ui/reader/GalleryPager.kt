@@ -22,6 +22,7 @@ import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.collectAsState
 import com.hippo.ehviewer.gallery.Page
 import com.hippo.ehviewer.gallery.PageLoader
+import com.hippo.ehviewer.gallery.PageSlots
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType.CONTINUOUS_VERTICAL
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingModeType.RIGHT_TO_LEFT
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 fun GalleryPager(
     type: ReadingModeType,
     pagerState: PagerState,
+    slots: PageSlots,
     lazyListState: LazyListState,
     pageLoader: PageLoader,
     showNavigationOverlay: Boolean,
@@ -75,6 +77,7 @@ fun GalleryPager(
         }
         PagerViewer(
             pagerState = pagerState,
+            slots = slots,
             isRtl = type == RIGHT_TO_LEFT,
             isVertical = type == VERTICAL,
             pageLoader = pageLoader,

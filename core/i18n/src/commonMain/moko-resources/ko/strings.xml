@@ -365,4 +365,8 @@
     <string name="dark_theme_on">항상 켜짐</string>
     <string name="settings_advanced_enable_quic">QUIC 지원</string>
     <string name="license">라이선스</string>
+    <string name="pref_double_page">두 페이지 보기</string>
+    <string name="pref_double_page_always">항상</string>
+    <string name="pref_double_page_landscape">가로 모드에서만</string>
+    <string name="pref_double_page_cover">첫 페이지를 따로 표시</string>
 </resources>

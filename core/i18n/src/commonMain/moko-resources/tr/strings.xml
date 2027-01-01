@@ -79,4 +79,8 @@
     <string name="settings_advanced_enable_quic">QUIC desteği</string>
     <string name="settings_about_source">Kaynak kodu</string>
     <string name="license">Lisans</string>
+    <string name="pref_double_page">Çift sayfa</string>
+    <string name="pref_double_page_always">Her zaman</string>
+    <string name="pref_double_page_landscape">Yalnızca yatay</string>
+    <string name="pref_double_page_cover">İlk sayfayı ayrı göster</string>
 </resources>

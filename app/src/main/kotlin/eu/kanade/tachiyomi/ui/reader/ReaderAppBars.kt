@@ -38,6 +38,7 @@ fun BoxScope.ReaderAppBars(
     currentPage: Int,
     totalPages: Int,
     onSliderValueChange: (Int) -> Unit,
+    onSliderValueChangeFinished: () -> Unit,
     onClickSettings: () -> Unit,
 ) {
     val backgroundColor = BottomAppBarDefaults.containerColor.copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
@@ -68,6 +69,7 @@ fun BoxScope.ReaderAppBars(
                     currentPage = currentPage,
                     totalPages = totalPages,
                     onSliderValueChange = onSliderValueChange,
+                    onSliderValueChangeFinished = onSliderValueChangeFinished,
                     containerColor = backgroundColor,
                 )
             }

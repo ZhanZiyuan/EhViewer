@@ -506,4 +506,8 @@
     <string name="download_options">下載選項</string>
     <string name="settings_advanced_enable_quic">支援 QUIC</string>
     <string name="license">授權條款</string>
+    <string name="pref_double_page">雙頁閱讀</string>
+    <string name="pref_double_page_always">一律啟用</string>
+    <string name="pref_double_page_landscape">只限橫向</string>
+    <string name="pref_double_page_cover">單獨顯示第一頁</string>
 </resources>

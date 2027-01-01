@@ -376,4 +376,8 @@
     <string name="favorite_name">รายการโปรด</string>
     <string name="settings_advanced_enable_quic">รองรับ QUIC</string>
     <string name="license">ใบอนุญาต</string>
+    <string name="pref_double_page">มุมมองสองหน้า</string>
+    <string name="pref_double_page_always">เสมอ</string>
+    <string name="pref_double_page_landscape">แนวนอนเท่านั้น</string>
+    <string name="pref_double_page_cover">แสดงหน้าแรกแยกต่างหาก</string>
 </resources>

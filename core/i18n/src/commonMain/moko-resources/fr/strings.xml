@@ -395,4 +395,8 @@
     <string name="dark_theme_on">Toujours inactif</string>
     <string name="settings_advanced_enable_quic">Prise en charge de QUIC</string>
     <string name="license">Licence</string>
+    <string name="pref_double_page">Double page</string>
+    <string name="pref_double_page_always">Toujours</string>
+    <string name="pref_double_page_landscape">En paysage uniquement</string>
+    <string name="pref_double_page_cover">Afficher la première page seule</string>
 </resources>

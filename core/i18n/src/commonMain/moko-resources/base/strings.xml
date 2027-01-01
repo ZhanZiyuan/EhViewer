@@ -646,4 +646,8 @@
     <string name="download_order_filter_hint">Use an ungrouped list with all downloads or one download label, and clear search and status filters to reorder.</string>
     <string name="download_order_save_failed">Could not save the download order.</string>
     <string name="download_options">Download options</string>
+    <string name="pref_double_page">Two-page view</string>
+    <string name="pref_double_page_always">Always</string>
+    <string name="pref_double_page_landscape">Landscape only</string>
+    <string name="pref_double_page_cover">Show first page alone</string>
 </resources>

@@ -191,4 +191,8 @@
     <string name="go_to_hint">Side %1$d av %2$d</string>
     <string name="settings_advanced_enable_quic">QUIC-støtte</string>
     <string name="license">Lisens</string>
+    <string name="pref_double_page">Dobbeltside</string>
+    <string name="pref_double_page_always">Alltid</string>
+    <string name="pref_double_page_landscape">Kun liggende</string>
+    <string name="pref_double_page_cover">Vis første side alene</string>
 </resources>

@@ -14,16 +14,16 @@ import com.hippo.ehviewer.util.FileUtils
 import com.hippo.ehviewer.util.OSUtils
 import com.hippo.ehviewer.util.detectAds
 import com.hippo.ehviewer.util.displayString
+import java.util.BitSet
 import java.util.WeakHashMap
 import java.util.concurrent.locks.ReentrantReadWriteLock
-import kotlin.concurrent.atomics.AtomicInt
-import kotlin.concurrent.read
 import kotlin.concurrent.write
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -43,6 +43,7 @@ internal fun trimReaderMemory() {
 }
 
 abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, startPage: Int, val size: Int, val hasAds: Boolean = false) : AutoCloseable {
+    @Volatile
     var startPage = startPage.coerceIn(0, size - 1)
 
     private val jobs = mutableIntObjectMapOf<Job>()
@@ -78,17 +79,23 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
         pages.forEach(Page::reset)
     }
 
-    private val prevIndex = AtomicInt(-1)
+    // Keep dimension metadata after eviction, without retaining images or collecting every Page.
+    private val wide = MutableStateFlow(BitSet())
+    val widePages = wide.asStateFlow()
+
+    @Volatile
+    private var visible: PageSlot? = null
+    private val requested = BitSet()
 
     init {
         synchronized(activeLoaders) { activeLoaders[this] = Unit }
     }
 
     internal fun trimIdleImages() = lock.write {
-        val current = prevIndex.load()
+        val current = visible ?: PageSlot(startPage)
         val candidates = mutableListOf<Int>()
         cache.forEach { index, image ->
-            if (index != current && image.refcnt.load() == 1) candidates += index
+            if (current.canEvict(index, image.refcnt.load())) candidates += index
         }
         candidates.forEach { cache.remove(it) }
     }
@@ -116,9 +123,14 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
         }
     }
 
-    fun notifyPageSucceed(index: Int, image: Image, replaceCache: Boolean = true) {
-        if (replaceCache) lock.write { cache[index] = image }
-        pages[index].statusFlow.update { if (image.hasQrCode) PageStatus.Blocked(image) else PageStatus.Ready(image) }
+    private fun notifyPageSucceed(index: Int, image: Image) = lock.write {
+        val (width, height) = image.intrinsicSize
+        val landscape = width > height
+        if (wide.value[index] != landscape) {
+            wide.value = (wide.value.clone() as BitSet).apply { set(index, landscape) }
+        }
+        cache[index] = image
+        pages[index].statusFlow.value = if (image.hasQrCode) PageStatus.Blocked(image) else PageStatus.Ready(image)
     }
 
     fun notifyPageFailed(index: Int, error: String?) {
@@ -143,20 +155,29 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
         FileUtils.sanitizeFilename("$title - ${index + 1}.${it.lowercase()}")
     }
 
-    fun request(index: Int) {
-        val prefetchRange = if (index >= prevIndex.load()) {
-            index + 1..(index + prefetchPageCount).coerceAtMost(size - 1)
-        } else {
-            index - 1 downTo (index - prefetchPageCount).coerceAtLeast(0)
+    fun request(index: Int, webtoon: Boolean) {
+        synchronized(jobs) { requested.set(index) }
+        val cached = lock.write {
+            val image = cache[index] ?: return@write false
+            val current = pages[index].status
+            if (current !is PageStatus.Ready && current !is PageStatus.Blocked) {
+                pages[index].statusFlow.value = if (image.hasQrCode) PageStatus.Blocked(image) else PageStatus.Ready(image)
+            }
+            true
         }
-        prevIndex.store(index)
-        val image = lock.read { cache[index] }
-        if (image != null) {
-            notifyPageSucceed(index, image, false)
-        } else {
+        if (!cached) {
             notifyPageWait(index)
             onRequest(index)
         }
+        if (webtoon) show(PageSlot(index))
+    }
+
+    // Composing a neighbour (or the other half of a pair) must not reverse prefetch.
+    fun show(slot: PageSlot) {
+        val previous = visible
+        if (previous == slot) return
+        visible = slot
+        val prefetchRange = slot.prefetch(previous, prefetchPageCount, size)
 
         // Prefetch to disk
         val pagesAbsent = prefetchRange.filter {
@@ -165,19 +186,20 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
                 else -> false
             }
         }
-        val start = if (prefetchRange.step > 0) prefetchRange.first else prefetchRange.last
-        val end = if (prefetchRange.step > 0) prefetchRange.last else prefetchRange.first
+        val start = minOf(slot.first, prefetchRange.last)
+        val end = maxOf(slot.last, prefetchRange.last)
         prefetchPages(pagesAbsent, start - 5..end + 5)
     }
 
-    fun cancelRequest(index: Int) {
-        jobs[index]?.cancel()
+    fun cancelRequest(index: Int) = synchronized(jobs) {
+        requested.clear(index)
+        jobs.remove(index)?.cancel()
     }
 
     abstract fun save(index: Int, file: Path): Boolean
 
     fun notifySourceReady(index: Int) = synchronized(jobs) {
-        if (jobs[index]?.isActive != true) {
+        if (requested[index] && jobs[index]?.isActive != true) {
             jobs[index] = scope.launch {
                 try {
                     mutex.withLock(index) {
@@ -187,7 +209,6 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
                     }
                 } catch (e: Throwable) {
                     if (e is CancellationException) {
-                        notifyPageFailed(index, null)
                         throw e
                     } else {
                         notifyPageFailed(index, e.displayString())

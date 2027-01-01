@@ -182,6 +182,8 @@ object Settings : DataStorePreferences(null) {
     val webtoonSidePadding = intPref("webtoon_side_padding", 0)
     val navigateToPan = boolPref("navigate_pan", true)
     val imageScaleType = intPref("pref_image_scale_type_key", 1)
+    val doublePageMode = intPref("double_page_mode", 0)
+    val doublePageCover = boolPref("double_page_cover", false)
     val landscapeZoom = boolPref("landscape_zoom", false)
     val zoomStart = intPref("pref_zoom_start_key", 1)
     val showNavigationOverlayNewUser = boolPref("reader_navigation_overlay_new_user", true)
