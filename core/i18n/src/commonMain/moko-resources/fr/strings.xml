@@ -393,4 +393,6 @@
     <string name="dark_theme_follow_system">Identique au système</string>
     <string name="dark_theme_off">Toujours actif</string>
     <string name="dark_theme_on">Toujours inactif</string>
+    <string name="settings_advanced_enable_quic">Prise en charge de QUIC</string>
+    <string name="license">Licence</string>
 </resources>

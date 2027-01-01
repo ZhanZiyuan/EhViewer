@@ -369,4 +369,6 @@
     <string name="u_config">Ajustes EHentai</string>
     <string name="apply_tip">Toca la marca de verificación para guardar los cambios</string>
     <string name="dark_theme_follow_system">Sigue el sistema</string>
+    <string name="settings_advanced_enable_quic">Compatibilidad con QUIC</string>
+    <string name="license">Licencia</string>
 </resources>

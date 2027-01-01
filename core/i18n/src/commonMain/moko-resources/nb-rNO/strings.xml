@@ -188,4 +188,7 @@
     <string name="settings_privacy">Personvern</string>
     <string name="no_archives">Ingen arkiver</string>
     <string name="action_save_to">Lagre i …</string>
+    <string name="go_to_hint">Side %1$d av %2$d</string>
+    <string name="settings_advanced_enable_quic">QUIC-støtte</string>
+    <string name="license">Lisens</string>
 </resources>

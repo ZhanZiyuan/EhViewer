@@ -374,4 +374,6 @@
 
     <string name="download_service">บริการดาวน์โหลด</string>
     <string name="favorite_name">รายการโปรด</string>
+    <string name="settings_advanced_enable_quic">รองรับ QUIC</string>
+    <string name="license">ใบอนุญาต</string>
 </resources>

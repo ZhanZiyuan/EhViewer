@@ -504,4 +504,6 @@
     <string name="download_order_filter_hint">請在全部下載或單一下載標籤的清單中關閉分組，並清除搜尋和狀態篩選後再拖動。</string>
     <string name="download_order_save_failed">無法儲存下載次序。</string>
     <string name="download_options">下載選項</string>
+    <string name="settings_advanced_enable_quic">支援 QUIC</string>
+    <string name="license">授權條款</string>
 </resources>
