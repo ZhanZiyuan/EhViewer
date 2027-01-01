@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -51,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,10 +86,10 @@ import com.hippo.ehviewer.ui.tools.awaitConfirmationOrCancel
 import com.hippo.ehviewer.ui.tools.rememberCompositionActiveState
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import moe.tarsin.navigate
 
@@ -95,12 +97,22 @@ fun interface SuggestionProvider {
     suspend fun providerSuggestions(text: String): List<Suggestion>
 }
 
-abstract class Suggestion {
+abstract class Suggestion(private val source: String = "provider") {
     abstract val keyword: String
+    internal val key: String get() = "$source:$keyword"
     open val hint: String? = null
     abstract fun onClick()
     open val canDelete: Boolean = false
     open val canOpenDirectly: Boolean = false
+}
+
+internal suspend fun Flow<String>.collectSuggestions(
+    load: suspend (String) -> List<Suggestion>,
+    publish: (List<Suggestion>) -> Unit,
+) = collectLatest { query ->
+    val results = load(query)
+    currentCoroutineContext().ensureActive()
+    publish(results.distinctBy { it.key })
 }
 
 suspend fun SearchDao.suggestions(prefix: String, limit: Int) = (if (prefix.isBlank()) list(limit) else rawSuggestions(prefix, limit))
@@ -123,6 +135,8 @@ fun SearchBarScreen(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var mSuggestionList by remember { mutableStateOf(emptyList<Suggestion>()) }
+    val listState = rememberLazyListState()
+    var historyRevision by remember { mutableIntStateOf(0) }
     val mSearchDatabase = searchDatabase.searchDao()
     val scope = rememberCoroutineScope { Dispatchers.IO }
     val context = LocalContext.current
@@ -131,7 +145,7 @@ fun SearchBarScreen(
     class TagSuggestion(
         override val hint: String?,
         override val keyword: String,
-    ) : Suggestion() {
+    ) : Suggestion("tag") {
         override fun onClick() {
             val query = searchFieldState.text.toString()
             val (index, keyword) = if (localSearch) {
@@ -152,35 +166,36 @@ fun SearchBarScreen(
 
     class KeywordSuggestion(
         override val keyword: String,
-    ) : Suggestion() {
+    ) : Suggestion("history") {
         override val canDelete = true
         override fun onClick() {
             searchFieldState.setTextAndPlaceCursorAtEnd(keyword)
         }
     }
 
-    fun mergedSuggestionFlow(): Flow<Suggestion> = with(context) {
-        flow {
-            val query = searchFieldState.text.toString()
-            suggestionProvider?.run { providerSuggestions(query).forEach { emit(it) } }
-            mSearchDatabase.suggestions(query, 128).forEach { emit(KeywordSuggestion(it)) }
+    suspend fun loadSuggestions(query: String): List<Suggestion> = with(context) {
+        buildList {
+            suggestionProvider?.let { addAll(it.providerSuggestions(query)) }
+            mSearchDatabase.suggestions(query, 128).forEach { add(KeywordSuggestion(it)) }
             val index = if (localSearch) query.lastIndexOf(' ') else query.lastIndexOfAny(TagTerminators)
             val keyword = query.substring(index + 1).trimStart()
             if (keyword.isNotEmpty()) {
                 EhTagDatabase.suggestion(keyword, Settings.showTagTranslations.value).take(50)
-                    .forEach { emit(TagSuggestion(it.hint, it.tag)) }
+                    .forEach { add(TagSuggestion(it.hint, it.tag)) }
             }
         }
     }
 
-    suspend fun updateSuggestions() {
-        mSuggestionList = mergedSuggestionFlow().toList()
-    }
-
     if (expanded) {
-        LaunchedEffect(Unit) {
-            snapshotFlow { searchFieldState.text }.collectLatest {
-                updateSuggestions()
+        LaunchedEffect(searchFieldState, historyRevision) {
+            snapshotFlow { searchFieldState.text.toString() }.collectSuggestions(::loadSuggestions) { results ->
+                // Do not anchor the old first key above a newly prepended suggestion.
+                if (listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 &&
+                    mSuggestionList.firstOrNull()?.key != results.firstOrNull()?.key
+                ) {
+                    listState.requestScrollToItem(0)
+                }
+                mSuggestionList = results
             }
         }
     }
@@ -203,12 +218,12 @@ fun SearchBarScreen(
     }
 
     fun deleteKeyword(keyword: String) {
-        scope.launch {
+        scope.launch(Dispatchers.Main) {
             awaitConfirmationOrCancel(confirmText = R.string.delete) {
                 Text(text = stringResource(id = R.string.delete_search_history, keyword))
             }
             mSearchDatabase.deleteQuery(keyword)
-            updateSuggestions()
+            historyRevision++
         }
     }
 
@@ -287,12 +302,11 @@ fun SearchBarScreen(
             activeState.Anchor()
             filter?.invoke()
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues(),
             ) {
-                // Workaround for prepending before the first item
-                item {}
-                items(mSuggestionList, key = { it.keyword.hashCode() * 31 + it.canDelete.hashCode() }) {
+                items(mSuggestionList, key = { it.key }) {
                     ListItem(
                         supportingContent = it.hint.ifNotNullThen { Text(text = it.hint!!) },
                         leadingContent = it.canOpenDirectly.ifTrueThen {
