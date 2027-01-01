@@ -69,12 +69,15 @@ class ReaderPositionTest {
     @Test
     fun hitTestUsesUnclippedTransformedWidthsInBothDirections() {
         val bounds = Rect(-300f, -50f, 900f, 950f)
-        fun hit(x: Float, rtl: Boolean) = hitPartner(bounds, Offset(x, 100f), 0.4f, 0.8f, rtl)
+        fun hit(x: Float, rtl: Boolean) = hitPartner(bounds, Offset(x, 100f), 400, 1200, rtl)
         assertEquals(false, hit(99f, false))
         assertEquals(true, hit(101f, false))
         assertEquals(true, hit(499f, true))
         assertEquals(false, hit(501f, true))
         assertNull(hit(900f, false))
-        assertNull(hitPartner(bounds, Offset(0f, 951f), 0.4f, 0.8f, true))
+        assertNull(hitPartner(bounds, Offset.Zero, 0, 0, false))
+        // Pixel rounding on the first child must also affect the boundary after zoom.
+        assertEquals(false, hitPartner(bounds, Offset(100f, 0f), 401, 1200, false))
+        assertNull(hitPartner(bounds, Offset(0f, 951f), 400, 1200, true))
     }
 }

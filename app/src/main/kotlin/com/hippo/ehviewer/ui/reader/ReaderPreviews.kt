@@ -29,7 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -162,7 +164,10 @@ private fun PreviewStrip.Content(currentPage: Int, background: Color, onPick: (I
         }
     }
     BoxWithConstraints(Modifier.background(background)) {
-        val width = 64.dp
+        val windowHeight = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+        val compact = windowHeight < 400.dp
+        val height = if (compact) 60.dp else 88.dp
+        val width = if (compact) 52.dp else 64.dp
         LazyRow(
             state = state,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -180,7 +185,7 @@ private fun PreviewStrip.Content(currentPage: Int, background: Color, onPick: (I
                 val click = { onPick(number) }
                 val colors = MaterialTheme.colorScheme
                 val outline = if (active) Modifier.border(3.dp, colors.primary, RoundedCornerShape(12.dp)) else Modifier
-                Box(Modifier.size(width, 88.dp).then(outline).padding(4.dp)) {
+                Box(Modifier.size(width, height).then(outline).padding(4.dp)) {
                     val context = LocalContext.current
                     val request = if (online || model == null) {
                         null

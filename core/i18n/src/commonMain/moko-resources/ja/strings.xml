@@ -629,4 +629,5 @@
     <string name="pref_double_page_landscape">横向きのみ</string>
     <string name="pref_double_page_cover">最初のページを単独で表示</string>
     <string name="pref_show_reader_previews">ページのサムネイルを表示</string>
+    <string name="pref_double_page_never">無効</string>
 </resources>

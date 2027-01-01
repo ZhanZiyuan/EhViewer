@@ -16,9 +16,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +32,10 @@ import androidx.compose.ui.geometry.toRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.FixedScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.times
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.toSize
 import arrow.core.partially1
@@ -133,9 +138,9 @@ private val PageStatus.aspect: Float
         return size.width.toFloat() / size.height
     }
 
-internal fun hitPartner(bounds: Rect, point: Offset, first: Float, second: Float, rtl: Boolean): Boolean? {
-    if (!bounds.contains(point)) return null
-    val split = bounds.left + bounds.width * (if (rtl) second else first) / (first + second)
+internal fun hitPartner(bounds: Rect, point: Offset, firstWidth: Int, width: Int, rtl: Boolean): Boolean? {
+    if (firstWidth !in 1 until width || !bounds.contains(point)) return null
+    val split = bounds.left + bounds.width * (if (rtl) width - firstWidth else firstWidth) / width
     return if (rtl) point.x < split else point.x >= split
 }
 
@@ -161,9 +166,13 @@ private fun PageContainer(
     val status = page.statusObserved
     val first = status.aspect
     val second = partner?.statusObserved?.aspect ?: 0f
+    var pairSize by remember { mutableStateOf(IntSize.Zero) }
+    var firstWidth by remember { mutableIntStateOf(0) }
     if (partner != null) {
-        LaunchedEffect(first, second) {
-            zoomableState.setContentLocation(ZoomableContentLocation.scaledToFitAndCenterAligned(Size(first + second, 1f)))
+        LaunchedEffect(pairSize) {
+            if (pairSize != IntSize.Zero) {
+                zoomableState.setContentLocation(ZoomableContentLocation.scaledInsideAndCenterAligned(pairSize.toSize()))
+            }
         }
     } else if (status is PageStatus.Ready && layoutSize != Size.Zero) {
         val size = status.image.intrinsicSize.toSize()
@@ -214,7 +223,7 @@ private fun PageContainer(
             val bounds = with(zoomableState.coordinateSystem) {
                 contentBounds(false).rectIn(CoordinateSpace.Viewport)
             }
-            hitPartner(bounds, point, first, second, isRtl)?.let { onSelectPage(if (it) partner else page) }
+            hitPartner(bounds, point, firstWidth, pairSize.width, isRtl)?.let { onSelectPage(if (it) partner else page) }
         }
     }
     val onTap: ZoomableState?.(Offset) -> Unit = { offset ->
@@ -275,8 +284,8 @@ private fun PageContainer(
     } else {
         Box(Modifier.fillMaxSize().then(zoom), contentAlignment = Alignment.Center) {
             CompositionLocalProvider(LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
-                Row(Modifier.aspectRatio(first + second)) {
-                    Box(Modifier.weight(first).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                Row(Modifier.aspectRatio(first + second).onSizeChanged { pairSize = it }) {
+                    Box(Modifier.weight(first).fillMaxHeight().onSizeChanged { firstWidth = it.width }, contentAlignment = Alignment.Center) {
                         PagerItem(page, pageLoader, ContentScale.Fit)
                     }
                     Box(Modifier.weight(second).fillMaxHeight(), contentAlignment = Alignment.Center) {

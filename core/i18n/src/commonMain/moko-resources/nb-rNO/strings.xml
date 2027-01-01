@@ -196,4 +196,5 @@
     <string name="pref_double_page_landscape">Kun liggende</string>
     <string name="pref_double_page_cover">Vis første side alene</string>
     <string name="pref_show_reader_previews">Vis miniatyrbilder av sider</string>
+    <string name="pref_double_page_never">Aldri</string>
 </resources>

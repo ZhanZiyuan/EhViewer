@@ -60,7 +60,7 @@ private fun PagerSetting() = Column {
     SpinnerChoice(
         title = stringResource(R.string.pref_double_page),
         entries = arrayOf(
-            stringResource(R.string.update_frequency_never),
+            stringResource(R.string.pref_double_page_never),
             stringResource(R.string.pref_double_page_always),
             stringResource(R.string.pref_double_page_landscape),
         ),
