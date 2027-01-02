@@ -22,11 +22,12 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.AsyncDns
 import okhttp3.Dns
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -39,14 +40,141 @@ class OkHttpTransportTest {
         for (literal in listOf("127.0.0.1", "::1")) {
             withServer(literal) { server ->
                 server.createContext("/") { it.respond(literal) }
-                val resolver = object : AsyncDns {
-                    override fun query(hostname: String, callback: AsyncDns.Callback) {
-                        callback.onResponse(hostname, listOf(server.address.address))
+                for (cancellable in listOf(false, true)) {
+                    client(server.dns, cancellable = cancellable).use { client ->
+                        assertEquals(literal, client.get(server.url).bodyAsText())
                     }
                 }
-                client(AsyncDns.toDns(resolver)).use { client ->
-                    assertEquals(literal, client.get(server.url).bodyAsText())
+            }
+        }
+    }
+
+    @Test
+    fun cronetRequiresBothSupportAndOptInAndCanFallBack() {
+        var attempts = 0
+        var failures = 0
+        fun choose(available: Boolean, enabled: Boolean, fail: Boolean = false) = createTransport(
+            cronetAvailable = available,
+            cronetEnabled = enabled,
+            cronet = {
+                attempts++
+                check(!fail)
+                "Cronet"
+            },
+            onCronetFailure = { failures++ },
+        ) { "OkHttp" }
+
+        assertEquals("OkHttp", choose(false, true))
+        assertEquals("OkHttp", choose(true, false))
+        assertEquals(0, attempts)
+        assertEquals("Cronet", choose(true, true))
+        assertEquals("OkHttp", choose(true, true, fail = true))
+        assertEquals(2, attempts)
+        assertEquals(1, failures)
+    }
+
+    @Test
+    fun anUnmarkedReadIsNotRetriedAndAMarkedReadStopsAfterOneRetry() = runBlocking {
+        val lookups = AtomicInteger()
+        val failure = Dns {
+            lookups.incrementAndGet()
+            throw UnknownHostException(it)
+        }
+        client(failure).use { client ->
+            val url = "http://transport.test/"
+            assertTrue(runCatching { client.get(url) }.exceptionOrNull() is UnknownHostException)
+            assertEquals(1, lookups.get())
+            assertTrue(runCatching { client.get(url) { allowReadTransportRetry() } }.exceptionOrNull() is UnknownHostException)
+            assertEquals(3, lookups.get())
+        }
+    }
+
+    private class PendingDns : Dns {
+        val calls = Channel<Query>(Channel.UNLIMITED)
+
+        override fun lookup(hostname: String): List<InetAddress> = error("Expected the cancellable DNS API")
+
+        override fun newCall(request: Dns.Request) = Query(request)
+
+        inner class Query(override val request: Dns.Request) : Dns.Call {
+            val cancelled = CompletableDeferred<Unit>()
+            private lateinit var callback: Dns.Callback
+
+            override fun enqueue(callback: Dns.Callback) {
+                this.callback = callback
+                calls.trySend(this).getOrThrow()
+            }
+
+            fun answer(address: InetAddress) {
+                callback.onRecords(this, false, listOf(Dns.Record.IpAddress(request.hostname, address)))
+                callback.onRecords(this, true, emptyList())
+            }
+
+            override fun cancel() {
+                cancelled.complete(Unit)
+            }
+
+            override fun isCanceled() = cancelled.isCompleted
+        }
+    }
+
+    @Test
+    fun cancellationReachesOnlyTheMatchingInFlightDnsCall() = runBlocking {
+        val dns = PendingDns()
+        withServer { server ->
+            val requests = AtomicInteger()
+            server.createContext("/") {
+                requests.incrementAndGet()
+                it.respond("ready")
+            }
+            client(dns).use { client ->
+                withTimeout(5_000) {
+                    val request = launch { client.get(server.url) }
+                    val first = dns.calls.receive()
+                    val other = async { client.get(server.url).bodyAsText() }
+                    val second = dns.calls.receive()
+                    request.cancelAndJoin()
+                    first.cancelled.await()
+                    assertTrue(request.isCancelled)
+                    first.answer(server.address.address)
+                    assertTrue(!second.isCanceled())
+                    second.answer(server.address.address)
+                    assertEquals("ready", other.await())
+                    assertEquals(1, requests.get())
                 }
+            }
+        }
+    }
+
+    @Test
+    fun timeoutAlsoReleasesThePendingDnsCall() = runBlocking {
+        val dns = PendingDns()
+        client(dns).use { client ->
+            withTimeout(5_000) {
+                val failure = runCatching {
+                    client.get("http://transport.test/") { timeout { requestTimeoutMillis = 500 } }
+                }.exceptionOrNull()
+                assertTrue(failure is HttpRequestTimeoutException)
+                dns.calls.receive().cancelled.await()
+            }
+        }
+    }
+
+    @Test
+    fun redirectPolicyAndCookiesSurviveTheDnsChange() = runBlocking {
+        withServer { server ->
+            server.createContext("/start") {
+                it.responseHeaders.add("Location", "/end")
+                it.responseHeaders.add("Set-Cookie", "session=synthetic; Path=/; HttpOnly")
+                it.sendResponseHeaders(302, -1)
+                it.close()
+            }
+            server.createContext("/end") { it.respond(it.requestHeaders.getFirst("Cookie").orEmpty()) }
+            client(server.dns, redirect = false).use { client ->
+                assertEquals(302, client.get("${server.url}/start").status.value)
+            }
+            client(server.dns).use { client ->
+                assertEquals("session=synthetic", client.get("${server.url}/start").bodyAsText())
             }
         }
     }
@@ -163,11 +291,12 @@ class OkHttpTransportTest {
         }
     }
 
-    private fun client(dns: Dns) = HttpClient(OkHttp) {
+    private fun client(dns: Dns, redirect: Boolean = true, cancellable: Boolean = true) = HttpClient(OkHttp) {
+        followRedirects = redirect
         engine {
             configureClient()
             config {
-                dns(dns)
+                if (cancellable) cancellableDns(dns) else dns(dns)
                 proxy(Proxy.NO_PROXY)
             }
         }
