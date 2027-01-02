@@ -1,0 +1,5 @@
+# Match the workspace edition and keep the existing formatting baseline.
+edition = "2024"
+style_edition = "2024"
+max_width = 100
+use_small_heuristics = "Default"
