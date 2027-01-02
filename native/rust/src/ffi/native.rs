@@ -1,5 +1,6 @@
 #![cfg(feature = "jvm")]
 //! Stable Kotlin JNI surface. Sessions and algorithms live in ehviewer_core.
+pub(super) mod animation;
 mod readonly;
 mod registry;
 mod sessions;

@@ -67,8 +67,12 @@ class Image private constructor(image: CoilImage, private val src: ImageSource) 
 
     fun unpin() = (refcnt.decrementAndFetch() == 0).also { if (it) recycle() }
 
+    private val animation: AnimatedWebPDrawable?
+        get() = (innerImage as? DrawableImage)?.drawable as? AnimatedWebPDrawable
+
+    internal fun trimMemory() = animation?.trimMemory()
+
     val intrinsicSize = with(image) { IntSize(width, height) }
-    val allocationSize = image.size
     val hasQrCode = when (image) {
         is BitmapImageWithExtraInfo -> image.hasQrCode
         else -> false
@@ -79,11 +83,16 @@ class Image private constructor(image: CoilImage, private val src: ImageSource) 
         else -> image
     }
 
+    val allocationSize = maxOf(image.size, animation?.allocationSize ?: 0L)
+
     private fun recycle() {
         when (val image = innerImage!!) {
             is DrawableImage -> {
-                (image.drawable as? AnimatedWebPDrawable)?.dispose()
-                src.close()
+                try {
+                    animation?.close()
+                } finally {
+                    src.close()
+                }
             }
             is BitmapImage -> image.bitmap.recycle()
         }

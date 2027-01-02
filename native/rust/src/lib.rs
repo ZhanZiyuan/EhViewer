@@ -1,2 +1,4 @@
 mod ffi;
-use ehviewer_core::{EhError, img, parser};
+#[cfg(feature = "android")]
+use ehviewer_core::img;
+use ehviewer_core::{EhError, parser};

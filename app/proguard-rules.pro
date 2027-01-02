@@ -11,10 +11,6 @@
     public static final ** CREATOR;
 }
 
--keepclassmembers,allowobfuscation class com.hippo.ehviewer.coil.AnimatedWebPDrawable {
-    java.nio.ByteBuffer source;
-}
-
 -assumevalues public class androidx.compose.runtime.ComposeRuntimeFlags {
     static boolean isLinkBufferComposerEnabled() return true;
 }

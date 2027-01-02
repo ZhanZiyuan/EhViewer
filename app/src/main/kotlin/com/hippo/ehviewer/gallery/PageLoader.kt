@@ -95,7 +95,7 @@ abstract class PageLoader(val scope: CoroutineScope, val info: GalleryInfo?, sta
         val current = visible ?: PageSlot(startPage)
         val candidates = mutableListOf<Int>()
         cache.forEach { index, image ->
-            if (current.canEvict(index, image.refcnt.load())) candidates += index
+            if (current.canEvict(index, image.refcnt.load())) candidates += index else image.trimMemory()
         }
         candidates.forEach { cache.remove(it) }
     }

@@ -38,9 +38,10 @@ impl ImageConsumer<()> for CopyRegion {
         copy_region(src, &mut dst, self.src_rect)
     }
 }
+use super::native::animation::with_decoder;
 use jni::JNIEnv;
 use jni::objects::JClass;
-use jni::sys::{jint, jobject};
+use jni::sys::{jint, jlong, jobject};
 use jni_fn::jni_fn;
 use ndk::hardware_buffer::{HardwareBuffer, HardwareBufferUsage};
 
@@ -49,6 +50,41 @@ impl Drop for HardwareUnlock<'_> {
     fn drop(&mut self) {
         let _ = self.0.unlock();
     }
+}
+
+#[jni_fn("com.hippo.ehviewer.coil.AnimatedWebPDrawableKt")]
+pub fn nativeCopyFrameToHardware(mut env: JNIEnv, _: JClass, decoder: jlong, buffer: jobject) {
+    jni_throwing(&mut env, |env| {
+        with_decoder(decoder, |frame| {
+            ensure!(!buffer.is_null(), "Missing WebP buffer");
+            // SAFETY: this fresh, open buffer is scoped to Kotlin's use block.
+            let handle = unsafe { HardwareBuffer::from_jni(env.get_raw(), buffer) };
+            let desc = handle.describe();
+            ensure!(
+                desc.layers == 1
+                    && i32::from(desc.format) == 1
+                    && desc.usage.contains(
+                        HardwareBufferUsage::CPU_WRITE_OFTEN
+                            | HardwareBufferUsage::GPU_SAMPLED_IMAGE
+                    ),
+                "Expected a writable, sampleable RGBA_8888 buffer"
+            );
+            let stride = (desc.stride as usize)
+                .checked_mul(4)
+                .ok_or_else(|| anyhow::anyhow!("Hardware stride overflow"))?;
+            let len = frame.output_len(desc.width, desc.height, stride)?;
+            let ptr = handle.lock(HardwareBufferUsage::CPU_WRITE_OFTEN, None, None)?;
+            let unlock = HardwareUnlock(&handle);
+            ensure!(!ptr.is_null(), "Invalid hardware lock");
+            // SAFETY: one RGBA layer with checked dimensions and byte stride, never yet wrapped.
+            let dst = unsafe { std::slice::from_raw_parts_mut(ptr.cast(), len) };
+            frame.copy_frame(dst, stride)?;
+            let result = handle.unlock();
+            std::mem::forget(unlock);
+            result?;
+            Ok(())
+        })
+    })
 }
 
 #[jni_fn("com.hippo.ehviewer.image.ImageKt")]

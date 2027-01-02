@@ -1,19 +1,18 @@
 #![cfg(feature = "android")]
 
 use super::jvm::jni_throwing;
+use super::native::animation::with_decoder;
 use crate::img::border::DetectBorder;
 use crate::img::core::{CustomPixel, ImageConsumer, Rgb565, Rgba8888, RgbaF16};
 use crate::img::qr_code::QrCode;
-use crate::img::webp::{decode_next_frame, get_image_info};
-use anyhow::{Ok, Result, anyhow};
+use anyhow::{Ok, Result, anyhow, ensure};
 use image::ImageBuffer;
 use jni::JNIEnv;
 use jni::objects::JClass;
-use jni::sys::{jboolean, jint, jintArray, jlong, jobject};
+use jni::sys::{jboolean, jintArray, jlong, jobject};
 use jni_fn::jni_fn;
-use libwebp_sys::WebPAnimDecoder;
 use ndk::bitmap::{Bitmap, BitmapFormat};
-use std::ptr::{copy_nonoverlapping, slice_from_raw_parts};
+use std::ptr::slice_from_raw_parts;
 
 #[jni_fn("com.hippo.ehviewer.image.ImageKt")]
 pub fn detectBorder(mut env: JNIEnv, _class: JClass, object: jobject) -> jintArray {
@@ -33,28 +32,30 @@ pub fn hasQrCode(mut env: JNIEnv, _class: JClass, object: jobject) -> jboolean {
 }
 
 #[jni_fn("com.hippo.ehviewer.coil.AnimatedWebPDrawableKt")]
-pub fn nativeDecodeNextFrame(
-    mut env: JNIEnv,
-    _: JClass,
-    decoder: jlong,
-    reset: jboolean,
-    bitmap: jobject,
-) -> jint {
+pub fn nativeCopyFrameToBitmap(mut env: JNIEnv, _: JClass, decoder: jlong, bitmap: jobject) {
     jni_throwing(&mut env, |env| {
-        let dec = decoder as *mut WebPAnimDecoder;
-        let (buf, timestamp) = unsafe { decode_next_frame(dec, reset != 0) };
-        if !buf.is_null() {
-            let info = unsafe { get_image_info(dec) };
+        with_decoder(decoder, |frame| {
+            ensure!(!bitmap.is_null(), "Missing WebP bitmap");
+            // SAFETY: Kotlin owns this mutable bitmap exclusively until the copy completes.
             let handle = unsafe { Bitmap::from_jni(env.get_raw(), bitmap) };
-            let dst = handle.lock_pixels()? as *mut u8;
+            let info = handle.info()?;
+            ensure!(
+                matches!(info.format(), BitmapFormat::RGBA_8888),
+                "Expected RGBA_8888"
+            );
+            let stride = info.stride() as usize;
+            let len = frame.output_len(info.width(), info.height(), stride)?;
+            let ptr = handle.lock_pixels()?;
             let unlock = PixelUnlock(&handle);
-            let size = info.canvas_width * info.canvas_height * 4;
-            unsafe { copy_nonoverlapping(buf, dst, size as usize) };
-            let unlocked = handle.unlock_pixels();
+            ensure!(!ptr.is_null(), "Invalid bitmap lock");
+            // SAFETY: AndroidBitmapInfo describes the locked allocation, including row padding.
+            let dst = unsafe { std::slice::from_raw_parts_mut(ptr.cast(), len) };
+            frame.copy_frame(dst, stride)?;
+            let result = handle.unlock_pixels();
             std::mem::forget(unlock);
-            unlocked?;
-        }
-        Ok(timestamp)
+            result?;
+            Ok(())
+        })
     })
 }
 

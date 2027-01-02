@@ -11,7 +11,7 @@ import coil3.request.ImageResult
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 
-private val hardwareThresholdKey = Extras.Key(default = 16384)
+internal val hardwareThresholdKey = Extras.Key(default = 16384)
 
 fun ImageRequest.Builder.hardwareThreshold(size: Int) = apply {
     extras[hardwareThresholdKey] = size
