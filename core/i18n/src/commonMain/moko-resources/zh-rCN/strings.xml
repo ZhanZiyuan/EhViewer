@@ -85,6 +85,7 @@
     <string name="delete_downloads">删除下载</string>
     <string name="quick_search">快速搜索</string>
     <string name="reorder_quick_search">调整快速搜索顺序</string>
+    <string name="send_comment">发送评论</string>
     <string name="quick_search_tip">点击“+”来添加快速搜索</string>
     <string name="add_quick_search_dialog_title">添加快速搜索</string>
     <string name="name_is_empty">名称为空</string>

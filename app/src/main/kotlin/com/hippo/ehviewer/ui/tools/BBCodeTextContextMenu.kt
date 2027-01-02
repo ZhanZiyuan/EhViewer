@@ -6,210 +6,142 @@ import androidx.compose.foundation.text.contextmenu.builder.item
 import androidx.compose.foundation.text.contextmenu.data.TextContextMenuKeys
 import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.foundation.text.input.ExpandPolicy
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.placeCursorAtEnd
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.getSelectedText
-import androidx.compose.ui.text.input.getTextAfterSelection
-import androidx.compose.ui.text.input.getTextBeforeSelection
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import com.ehviewer.core.i18n.R
-import com.ehviewer.core.util.unreachable
 import com.hippo.ehviewer.util.toRangeSet
-import io.github.petertrr.diffutils.diffInline
-import io.github.petertrr.diffutils.patch.DeleteDelta
-import io.github.petertrr.diffutils.patch.InsertDelta
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import moe.tarsin.string
 
-fun TextFieldValue.updateSpan(origin: TextFieldValue): TextFieldValue {
-    val oriSpan = origin.annotatedString.spanStyles
-    val annoStr = origin.annotatedString
-    val len = origin.text.length
-    if (oriSpan.isEmpty()) {
-        // User have no spanned comment, just update
-        return this
+internal enum class BBCodeFormat(@StringRes val id: Int, val tag: String, val style: SpanStyle) {
+    Bold(R.string.format_bold, "b", SpanStyle(fontWeight = FontWeight.Bold)),
+    Italic(R.string.format_italic, "i", SpanStyle(fontStyle = FontStyle.Italic)),
+    Underline(R.string.format_underline, "u", SpanStyle(textDecoration = TextDecoration.Underline)),
+    Strikethrough(R.string.format_strikethrough, "s", SpanStyle(textDecoration = TextDecoration.LineThrough)),
+    Url(R.string.format_url, "", SpanStyle()),
+    Clear(R.string.format_plain, "", SpanStyle()),
+    ;
+
+    fun matches(span: SpanStyle) = when (this) {
+        Bold -> span.fontWeight == FontWeight.Bold
+        Italic -> span.fontStyle == FontStyle.Italic
+        Underline -> span.textDecoration?.contains(TextDecoration.Underline) == true
+        Strikethrough -> span.textDecoration?.contains(TextDecoration.LineThrough) == true
+        Url, Clear -> false
     }
-    // Hacky: BasicTextField would clear text spans
-    val diff = diffInline(origin.text, text).deltas
-    if (diff.isNotEmpty()) {
-        if (diff.size == 1) {
-            val str = when (val delta = diff.first()) {
-                is DeleteDelta -> {
-                    val pos = delta.source.position
-                    val toIns = delta.source.lines.first()
-                    val end = pos + toIns.length // Exclusive
-                    buildAnnotatedString {
-                        append(annoStr.subSequence(0, pos))
-                        append(annoStr.subSequence(end, len))
-                    }
+}
+
+private data class Mark(val format: BBCodeFormat, val start: Int, val end: Int)
+
+// Split composite HTML styles into independent marks so clearing one does not erase another.
+private fun List<AnnotatedString.Range<SpanStyle>>.marks() = BBCodeFormat.entries.flatMap { format ->
+    filter { it.start < it.end && format.matches(it.item) }.map { it.start..<it.end }.toRangeSet().map {
+        Mark(format, it.start, it.endInclusive + 1)
+    }
+}
+
+internal fun TextFieldState.loadComment(comment: AnnotatedString) {
+    edit {
+        getSpanStyles(TextRange(0, length)).forEach { removeStyle(it) }
+        replace(0, length, comment.text)
+        for (mark in comment.spanStyles.marks()) {
+            addStyle(mark.format.style, TextRange(mark.start, mark.end), ExpandPolicy.AtEnd)
+        }
+        placeCursorAtEnd()
+    }
+    undoState.clearHistory()
+}
+
+internal fun TextFieldState.formatSelection(format: BBCodeFormat) {
+    if (selection.collapsed) return
+    edit {
+        val range = TextRange(selection.min, selection.max)
+        // Existing comments use visible URL text. Do not inject new markup or strip its styles.
+        if (format == BBCodeFormat.Url) {
+            selection = TextRange(range.max)
+            return@edit
+        }
+        val styles = getSpanStyles(range)
+        val toggleOff = styles.any { format.matches(it.spanStyle) && it.textRange.min <= range.min && it.textRange.max >= range.max }
+        for (style in styles) {
+            val same = format.matches(style.spanStyle)
+            val decoration = format.style.textDecoration != null && style.spanStyle.textDecoration != null
+            if (format != BBCodeFormat.Clear && !same && !decoration) continue
+            val original = style.textRange
+            val span = style.spanStyle
+            val policy = style.expandPolicy
+            removeStyle(style)
+            if (original.min < range.min) addStyle(span, TextRange(original.min, range.min), policy)
+            if (original.max > range.max) addStyle(span, TextRange(range.max, original.max), policy)
+        }
+        if (format != BBCodeFormat.Clear && !toggleOff) addStyle(format.style, range, ExpandPolicy.AtEnd)
+        selection = TextRange(range.max)
+    }
+}
+
+internal fun TextFieldState.toBBCode(): String {
+    val plain = text.toString()
+    val marks = textStyles.getSpanStyles(TextRange(0, plain.length)).marks()
+    if (marks.isEmpty()) return plain
+    val starts = marks.groupBy { it.start }
+    val boundaries = marks.flatMap { listOf(it.start, it.end) }.toSortedSet()
+    return buildString {
+        var cursor = 0
+        val stack = mutableListOf<Mark>()
+        for (at in boundaries) {
+            append(plain, cursor, at)
+            cursor = at
+            // Close inner tags before a crossing boundary and reopen only the surviving ones.
+            val closing = stack.indexOfFirst { it.end == at }
+            val opening = mutableListOf<Mark>()
+            if (closing >= 0) {
+                while (stack.size > closing) {
+                    val mark = stack.removeAt(stack.lastIndex)
+                    append("[/${mark.format.tag}]")
+                    if (mark.end > at) opening.add(mark)
                 }
-                is InsertDelta -> {
-                    val pos = delta.source.position
-                    val toIns = delta.target.lines.first()
-                    buildAnnotatedString {
-                        append(annoStr.subSequence(0, pos))
-                        append(toIns)
-                        append(annoStr.subSequence(pos, len))
-                    }
-                }
-                else -> unreachable()
+                opening.reverse()
             }
-            // Update span range for updated comment
-            return copy(annotatedString = str)
-        } else {
-            // Cannot handle diff, override directly
-            return this
+            opening.addAll(starts[at].orEmpty())
+            for (mark in opening.sortedByDescending { it.end }) {
+                append("[${mark.format.tag}]")
+                stack.add(mark)
+            }
         }
-    } else {
-        // Raw Text not changed, copy annotatedString
-        return copy(
-            annotatedString = origin.annotatedString,
-        )
+        append(plain, cursor, plain.length)
     }
 }
 
-inline fun List<AnnotatedString.Range<SpanStyle>>.filterMerged(singleSpan: SpanStyle, predicate: (SpanStyle) -> Boolean) = filter {
-    predicate(it.item) && it.start != it.end
-}.map { it.start..<it.end }.toRangeSet().map {
-    AnnotatedString.Range(singleSpan, it.start, it.endInclusive + 1)
+internal suspend fun <T> TextFieldState.submitComment(id: Long, post: suspend (String, Long) -> T): T {
+    val result = post(toBBCode(), id)
+    loadComment(AnnotatedString(""))
+    return result
 }
 
-fun AnnotatedString.normalizeSpan(): AnnotatedString {
-    if (spanStyles.isEmpty()) return this
-    val spans = with(spanStyles) {
-        val bold = filterMerged(SpanStyle(fontWeight = FontWeight.Bold)) { it.fontWeight == FontWeight.Bold }
-        val italic = filterMerged(SpanStyle(fontStyle = FontStyle.Italic)) { it.fontStyle == FontStyle.Italic }
-        val underline = filterMerged(SpanStyle(textDecoration = TextDecoration.Underline)) { it.textDecoration == TextDecoration.Underline }
-        val linethrough = filterMerged(SpanStyle(textDecoration = TextDecoration.LineThrough)) { it.textDecoration == TextDecoration.LineThrough }
-        listOf(bold, italic, underline, linethrough).flatten()
-    }
-    return AnnotatedString(text, spans)
-}
-
-// Overlapped SpanStyle is support through stack based builder
-// Does BBCode allow interlaced tags? If not, split interlaced span first?
-fun AnnotatedString.toBBCode() = buildString {
-    val len = text.length
-    fun SpanStyle.push() = when {
-        fontWeight == FontWeight.Bold -> append("[b]")
-        fontStyle == FontStyle.Italic -> append("[i]")
-        textDecoration == TextDecoration.Underline -> append("[u]")
-        textDecoration == TextDecoration.LineThrough -> append("[s]")
-        else -> this@buildString
-    }
-    fun SpanStyle.pop() = when {
-        fontWeight == FontWeight.Bold -> append("[/b]")
-        fontStyle == FontStyle.Italic -> append("[/i]")
-        textDecoration == TextDecoration.Underline -> append("[/u]")
-        textDecoration == TextDecoration.LineThrough -> append("[/s]")
-        else -> this@buildString
-    }
-    var current = 0
-    val stack = ArrayDeque<AnnotatedString.Range<SpanStyle>>()
-    val spans = spanStyles.groupBy { it.start }
-    while (true) {
-        while (stack.lastOrNull()?.end == current) {
-            stack.removeLast().item.pop()
-        }
-        if (current == len) break
-        spans[current]?.sortedByDescending { it.end }?.forEach {
-            it.item.push()
-            stack.addLast(it)
-        }
-        append(text[current])
-        current++
-    }
-}
-
-@Composable
 context(_: Context)
-fun Modifier.addBBCodeTextContextMenuItems(textFieldValue: MutableState<TextFieldValue>): Modifier {
-    var tfv by textFieldValue
-    val coroutineScope = rememberCoroutineScope()
-    return appendTextContextMenuComponents {
-        if (tfv.selection.collapsed) return@appendTextContextMenuComponents
-        BBCodeFormat.entries.forEach { item ->
-            item(key = item, label = string(item.id)) {
-                val capturedTfv = tfv
-                val start = capturedTfv.selection.min
-                val end = capturedTfv.selection.max
-                val annotatedString = buildAnnotatedString {
-                    val len = capturedTfv.text.length
-                    fun addStyle(style: SpanStyle) {
-                        append(capturedTfv.annotatedString)
-                        addStyle(style, start, end)
-                    }
-                    fun addTextDecoration(decoration: TextDecoration) {
-                        append(capturedTfv.getTextBeforeSelection(len))
-                        val ans = capturedTfv.getSelectedText()
-                        val spans = ans.spanStyles.filter {
-                            it.item.textDecoration == null || it.item.textDecoration == decoration
-                        }
-                        withStyle(SpanStyle(textDecoration = decoration)) {
-                            append(AnnotatedString(ans.text, spans))
-                        }
-                        append(capturedTfv.getTextAfterSelection(len))
-                    }
-                    when (item) {
-                        BBCodeFormat.Bold -> addStyle(SpanStyle(fontWeight = FontWeight.Bold))
-                        BBCodeFormat.Italic -> addStyle(SpanStyle(fontStyle = FontStyle.Italic))
-                        BBCodeFormat.Underline -> addTextDecoration(TextDecoration.Underline)
-                        BBCodeFormat.Strikethrough -> addTextDecoration(TextDecoration.LineThrough)
-                        BBCodeFormat.Url -> append(capturedTfv.annotatedString)
-                        BBCodeFormat.Clear -> {
-                            append(capturedTfv.getTextBeforeSelection(len))
-                            append(capturedTfv.getSelectedText().text)
-                            append(capturedTfv.getTextAfterSelection(len))
-                        }
-                    }
-                }
-                tfv = TextFieldValue(
-                    annotatedString = buildAnnotatedString {
-                        append(annotatedString)
-                        // Hacky: Trigger recomposition to hide text toolbar
-                        append(Char.MIN_VALUE)
-                    },
-                    selection = TextRange(end),
-                )
-                coroutineScope.launch {
-                    // Hacky: Let TextField recompose first
-                    delay(100)
-                    tfv = tfv.copy(annotatedString = annotatedString)
-                }
-                close()
-            }
-        }
-    }.filterTextContextMenuComponents {
-        when (it.key) {
-            TextContextMenuKeys.CutKey,
-            TextContextMenuKeys.CopyKey,
-            TextContextMenuKeys.PasteKey,
-            TextContextMenuKeys.SelectAllKey,
-            is BBCodeFormat,
-            -> true
-            else -> false
+fun Modifier.addBBCodeTextContextMenuItems(state: TextFieldState): Modifier = appendTextContextMenuComponents {
+    if (state.selection.collapsed) return@appendTextContextMenuComponents
+    for (format in BBCodeFormat.entries) {
+        item(key = format, label = string(format.id)) {
+            state.formatSelection(format)
+            close()
         }
     }
-}
-
-private enum class BBCodeFormat(@StringRes val id: Int) {
-    Bold(R.string.format_bold),
-    Italic(R.string.format_italic),
-    Underline(R.string.format_underline),
-    Strikethrough(R.string.format_strikethrough),
-    Url(R.string.format_url),
-    Clear(R.string.format_plain),
+}.filterTextContextMenuComponents {
+    when (it.key) {
+        TextContextMenuKeys.CutKey,
+        TextContextMenuKeys.CopyKey,
+        TextContextMenuKeys.PasteKey,
+        TextContextMenuKeys.SelectAllKey,
+        is BBCodeFormat,
+        -> true
+        else -> false
+    }
 }

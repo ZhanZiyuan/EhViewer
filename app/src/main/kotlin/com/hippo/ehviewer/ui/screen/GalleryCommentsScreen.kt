@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -75,7 +76,6 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.fromHtml
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -94,8 +94,6 @@ import com.ehviewer.core.ui.util.thenIf
 import com.ehviewer.core.util.isAtLeastP
 import com.ehviewer.core.util.launch
 import com.ehviewer.core.util.launchIO
-import com.ehviewer.core.util.logcat
-import com.ehviewer.core.util.withUIContext
 import com.hippo.ehviewer.Settings
 import com.hippo.ehviewer.client.EhEngine
 import com.hippo.ehviewer.client.EhFilter.remember
@@ -110,10 +108,9 @@ import com.hippo.ehviewer.ui.openBrowser
 import com.hippo.ehviewer.ui.tools.addBBCodeTextContextMenuItems
 import com.hippo.ehviewer.ui.tools.awaitConfirmationOrCancel
 import com.hippo.ehviewer.ui.tools.awaitSelectAction
-import com.hippo.ehviewer.ui.tools.normalizeSpan
+import com.hippo.ehviewer.ui.tools.loadComment
 import com.hippo.ehviewer.ui.tools.showNoButton
-import com.hippo.ehviewer.ui.tools.toBBCode
-import com.hippo.ehviewer.ui.tools.updateSpan
+import com.hippo.ehviewer.ui.tools.submitComment
 import com.hippo.ehviewer.util.ReadableTime
 import com.hippo.ehviewer.util.addTextToClipboard
 import com.hippo.ehviewer.util.displayString
@@ -121,6 +118,8 @@ import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import moe.tarsin.coroutines.runSuspendCatching
 import moe.tarsin.navigate
 import moe.tarsin.snackbar
@@ -185,9 +184,9 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
     val animateItems by Settings.animateItems.collectAsState()
 
     val galleryDetail = remember { detailCache[gid]!! }
-    val userCommentBackField = remember { mutableStateOf(TextFieldValue()) }
-    var userComment by userCommentBackField
-    var commentId by remember { mutableLongStateOf(-1) }
+    val userComment = rememberTextFieldState()
+    var commentId by rememberSaveable { mutableLongStateOf(-1) }
+    var sending by remember { mutableStateOf(false) }
     var comments by remember(galleryDetail) { mutableStateOf(galleryDetail.comments) }
     LaunchedEffect(comments) {
         galleryDetail.comments = comments
@@ -217,21 +216,28 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
     val focusManager = LocalFocusManager.current
 
     suspend fun sendComment() {
-        commenting = false
-        withUIContext { focusManager.clearFocus() }
-        val url = EhUrl.getGalleryDetailUrl(galleryDetail.gid, galleryDetail.token)
-        userComment.runSuspendCatching {
-            val bbcode = annotatedString.normalizeSpan().toBBCode()
-            logcat("sendComment") { bbcode }
-            EhEngine.commentGallery(url, bbcode, commentId)
-        }.onSuccess {
-            val msg = if (commentId != -1L) editCommentSuccess else commentSuccess
-            userComment = TextFieldValue()
+        if (sending) return
+        sending = true
+        val editing = commentId != -1L
+        val result = try {
+            focusManager.clearFocus()
+            val url = EhUrl.getGalleryDetailUrl(galleryDetail.gid, galleryDetail.token)
+            runSuspendCatching {
+                userComment.submitComment(commentId) { body, id ->
+                    withContext(Dispatchers.IO) { EhEngine.commentGallery(url, body, id) }
+                }
+            }
+        } finally {
+            sending = false
+        }
+        result.onSuccess {
             commentId = -1L
+            commenting = false
             comments = it
-            snackbar(msg)
+            snackbar(if (editing) editCommentSuccess else commentSuccess)
         }.onFailure {
-            val text = if (commentId != -1L) editCommentFail else commentFail
+            commenting = true
+            val text = if (editing) editCommentFail else commentFail
             snackbar(text + "\n" + it.displayString())
         }
     }
@@ -278,12 +284,12 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
             )
         },
         floatingActionButton = {
-            if (hasSignedIn && !commenting) {
+            if (hasSignedIn && !commenting && !sending) {
                 FloatingActionButton(
                     onClick = {
                         if (commentId != -1L) {
                             commentId = -1L
-                            userComment = TextFieldValue()
+                            userComment.loadComment(AnnotatedString(""))
                         }
                         commenting = true
                     },
@@ -374,9 +380,9 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
                         if (!comment.uploader && !comment.editable) {
                             onSelect(blockCommenter) { showFilterCommenter(comment) }
                         }
-                        if (comment.editable) {
+                        if (comment.editable && !sending) {
                             onSelect(editComment) {
-                                userComment = TextFieldValue(AnnotatedString.fromHtml(comment.comment))
+                                userComment.loadComment(AnnotatedString.fromHtml(comment.comment))
                                 commentId = comment.id
                                 commenting = true
                             }
@@ -481,22 +487,21 @@ fun AnimatedVisibilityScope.GalleryCommentsScreen(gid: Long, navigator: Destinat
                 ) {
                     val color = MaterialTheme.colorScheme.onPrimaryContainer
                     BasicTextField(
-                        value = userComment,
-                        onValueChange = { textFieldValue ->
-                            userComment = textFieldValue.updateSpan(userComment)
-                        },
-                        modifier = Modifier.weight(1f).padding(keylineMargin).addBBCodeTextContextMenuItems(userCommentBackField),
+                        state = userComment,
+                        enabled = !sending,
+                        modifier = Modifier.weight(1f).padding(keylineMargin).addBBCodeTextContextMenuItems(userComment),
                         textStyle = MaterialTheme.typography.bodyLarge.merge(color = color),
                         cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                     )
                     IconButton(
-                        onClick = { launchIO { sendComment() } },
+                        enabled = !sending,
+                        onClick = { launch { sendComment() } },
                         shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.align(Alignment.CenterVertically).padding(16.dp),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Default.Send,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.send_comment),
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                     }

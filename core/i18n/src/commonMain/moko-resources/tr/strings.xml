@@ -59,6 +59,7 @@
     <string name="delete_downloads">İndirilenleri sil</string>
     <string name="quick_search">Hızlı arama</string>
     <string name="reorder_quick_search">Hızlı aramayı yeniden sırala</string>
+    <string name="send_comment">Yorumu gönder</string>
     <string name="quick_search_tip">Hızlı Aramaya eklemek için \"+\"ya basın</string>
     <string name="add_quick_search_dialog_title">Hızlı Aramaya Ekle</string>
     <string name="name_is_empty">Ad boş</string>
