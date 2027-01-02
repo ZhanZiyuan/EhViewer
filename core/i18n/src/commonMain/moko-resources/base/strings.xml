@@ -652,4 +652,10 @@
     <string name="pref_double_page_cover">Show first page alone</string>
     <string name="pref_show_reader_previews">Show page thumbnails</string>
     <string name="pref_double_page_never">Never</string>
+    <string name="batch_torrent_copy">Copy torrent magnet links</string>
+    <string name="batch_torrent_pick_mode">Torrent selection for batch copy</string>
+    <string name="batch_torrent_largest">Largest size</string>
+    <string name="batch_torrent_latest">Most recent</string>
+    <string name="batch_torrent_result">Copied %1$d links · No usable torrent for %2$d · Failed %3$d</string>
+    <string name="batch_torrent_clipboard_failed">Could not copy links to the clipboard</string>
 </resources>

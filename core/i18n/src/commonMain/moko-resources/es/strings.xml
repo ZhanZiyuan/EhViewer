@@ -377,4 +377,10 @@
     <string name="pref_double_page_cover">Mostrar la primera página sola</string>
     <string name="pref_show_reader_previews">Mostrar miniaturas de página</string>
     <string name="pref_double_page_never">Nunca</string>
+    <string name="batch_torrent_copy">Copiar enlaces magnet de torrents</string>
+    <string name="batch_torrent_pick_mode">Selección de torrents al copiar en lote</string>
+    <string name="batch_torrent_largest">Mayor tamaño</string>
+    <string name="batch_torrent_latest">Más reciente</string>
+    <string name="batch_torrent_result">%1$d enlaces copiados · %2$d sin torrents válidos · %3$d errores</string>
+    <string name="batch_torrent_clipboard_failed">No se pudieron copiar los enlaces al portapapeles</string>
 </resources>

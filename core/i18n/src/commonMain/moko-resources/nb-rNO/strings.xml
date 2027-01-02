@@ -197,4 +197,10 @@
     <string name="pref_double_page_cover">Vis første side alene</string>
     <string name="pref_show_reader_previews">Vis miniatyrbilder av sider</string>
     <string name="pref_double_page_never">Aldri</string>
+    <string name="batch_torrent_copy">Kopier magnetlenker for torrenter</string>
+    <string name="batch_torrent_pick_mode">Valg av torrent ved massekopiering</string>
+    <string name="batch_torrent_largest">Størst størrelse</string>
+    <string name="batch_torrent_latest">Nyeste</string>
+    <string name="batch_torrent_result">%1$d lenker kopiert · %2$d uten gyldig torrent · %3$d mislyktes</string>
+    <string name="batch_torrent_clipboard_failed">Kunne ikke kopiere lenkene til utklippstavlen</string>
 </resources>

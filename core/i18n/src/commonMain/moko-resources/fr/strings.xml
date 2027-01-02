@@ -401,4 +401,10 @@
     <string name="pref_double_page_cover">Afficher la première page seule</string>
     <string name="pref_show_reader_previews">Afficher les miniatures des pages</string>
     <string name="pref_double_page_never">Jamais</string>
+    <string name="batch_torrent_copy">Copier les liens magnet des torrents</string>
+    <string name="batch_torrent_pick_mode">Choix des torrents pour la copie groupée</string>
+    <string name="batch_torrent_largest">Plus grande taille</string>
+    <string name="batch_torrent_latest">Plus récent</string>
+    <string name="batch_torrent_result">%1$d liens copiés · %2$d sans torrent valide · %3$d échecs</string>
+    <string name="batch_torrent_clipboard_failed">Impossible de copier les liens dans le presse-papiers</string>
 </resources>

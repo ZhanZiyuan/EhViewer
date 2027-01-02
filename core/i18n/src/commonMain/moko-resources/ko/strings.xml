@@ -371,4 +371,10 @@
     <string name="pref_double_page_cover">첫 페이지를 따로 표시</string>
     <string name="pref_show_reader_previews">페이지 미리보기 표시</string>
     <string name="pref_double_page_never">사용 안 함</string>
+    <string name="batch_torrent_copy">토렌트 마그넷 링크 복사</string>
+    <string name="batch_torrent_pick_mode">일괄 복사 시 토렌트 선택</string>
+    <string name="batch_torrent_largest">크기가 가장 큰 항목</string>
+    <string name="batch_torrent_latest">가장 최근 항목</string>
+    <string name="batch_torrent_result">링크 %1$d개 복사 · 유효한 토렌트 없음 %2$d건 · 실패 %3$d건</string>
+    <string name="batch_torrent_clipboard_failed">클립보드에 링크를 복사할 수 없습니다</string>
 </resources>

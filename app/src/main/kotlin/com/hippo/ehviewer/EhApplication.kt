@@ -68,6 +68,7 @@ import com.hippo.ehviewer.ktbuilder.imageLoader
 import com.hippo.ehviewer.ktor.Cronet
 import com.hippo.ehviewer.ktor.configureClient
 import com.hippo.ehviewer.ktor.configureCommon
+import com.hippo.ehviewer.ktor.createTransport
 import com.hippo.ehviewer.ktor.isCronetAvailable
 import com.hippo.ehviewer.ui.keepNoMediaFileStatus
 import com.hippo.ehviewer.ui.login.reconcileStoredSession
@@ -235,22 +236,24 @@ class EhApplication : Application(), SingletonImageLoader.Factory {
             private set
 
         val ktorClient by lazy {
-            val cronet = if (isCronetAvailable && Settings.enableCronet.value) {
-                try {
-                    HttpClient(Cronet) {
-                        engine { configureClient(Settings.enableQuic.value) }
-                        configureCommon()
+            createTransport(
+                cronetEnabled = Settings.enableCronet.value,
+                cronet = {
+                    if (isCronetAvailable) {
+                        HttpClient(Cronet) {
+                            engine { configureClient(Settings.enableQuic.value) }
+                            configureCommon()
+                        }
+                    } else {
+                        null
                     }
-                } catch (error: Exception) {
-                    logcat(error)
-                    null
+                },
+                onCronetFailure = { logcat(it) },
+            ) {
+                HttpClient(OkHttp) {
+                    engine { configureClient() }
+                    configureCommon()
                 }
-            } else {
-                null
-            }
-            cronet ?: HttpClient(OkHttp) {
-                engine { configureClient() }
-                configureCommon()
             }
         }
 

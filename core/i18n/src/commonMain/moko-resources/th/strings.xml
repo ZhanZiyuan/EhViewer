@@ -382,4 +382,10 @@
     <string name="pref_double_page_cover">แสดงหน้าแรกแยกต่างหาก</string>
     <string name="pref_show_reader_previews">แสดงภาพขนาดย่อของหน้า</string>
     <string name="pref_double_page_never">ไม่เปิดใช้งาน</string>
+    <string name="batch_torrent_copy">คัดลอกลิงก์แมกเน็ตของทอร์เรนต์</string>
+    <string name="batch_torrent_pick_mode">เลือกทอร์เรนต์เมื่อคัดลอกหลายรายการ</string>
+    <string name="batch_torrent_largest">ขนาดใหญ่ที่สุด</string>
+    <string name="batch_torrent_latest">ล่าสุด</string>
+    <string name="batch_torrent_result">คัดลอกแล้ว %1$d ลิงก์ · ไม่มีทอร์เรนต์ที่ใช้ได้ %2$d รายการ · ล้มเหลว %3$d รายการ</string>
+    <string name="batch_torrent_clipboard_failed">คัดลอกลิงก์ไปยังคลิปบอร์ดไม่ได้</string>
 </resources>

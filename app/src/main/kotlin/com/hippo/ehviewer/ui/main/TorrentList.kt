@@ -58,7 +58,7 @@ fun TorrentList(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = it.posted,
+                            text = it.posted.substringBefore(' '),
                             modifier = Modifier.weight(2.5f),
                             color = if (it.outdated) MaterialTheme.colorScheme.error else Color.Unspecified,
                             style = labelStyle,

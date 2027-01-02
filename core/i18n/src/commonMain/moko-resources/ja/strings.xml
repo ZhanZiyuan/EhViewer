@@ -630,4 +630,10 @@
     <string name="pref_double_page_cover">最初のページを単独で表示</string>
     <string name="pref_show_reader_previews">ページのサムネイルを表示</string>
     <string name="pref_double_page_never">無効</string>
+    <string name="batch_torrent_copy">トレントのマグネットリンクをコピー</string>
+    <string name="batch_torrent_pick_mode">一括コピー時のトレント選択</string>
+    <string name="batch_torrent_largest">サイズが最大</string>
+    <string name="batch_torrent_latest">公開日時が最新</string>
+    <string name="batch_torrent_result">コピーしたリンク %1$d 件 · 有効なトレントなし %2$d 件 · 失敗 %3$d 件</string>
+    <string name="batch_torrent_clipboard_failed">リンクをクリップボードにコピーできませんでした</string>
 </resources>
