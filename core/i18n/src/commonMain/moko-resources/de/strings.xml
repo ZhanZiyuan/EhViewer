@@ -68,6 +68,7 @@
     <string name="add_to_favourites">Zu den Favoriten hinzufügen</string>
     <string name="remove_from_favourites">Aus den Favoriten entfernen</string>
     <string name="quick_search">Sofortsuche</string>
+    <string name="reorder_quick_search">Sofortsuche neu anordnen</string>
     <string name="quick_search_tip">Tippe an +, um eine Sofortsuche hinzuzufügen</string>
     <string name="add_quick_search_dialog_title">Sofortsuche hinzufügen</string>
     <string name="name_is_empty">Gib den Name ein</string>

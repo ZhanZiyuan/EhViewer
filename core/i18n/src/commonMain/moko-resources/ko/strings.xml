@@ -86,6 +86,7 @@
     <string name="add_to_favourites">즐겨찾기에 추가</string>
 
     <string name="quick_search">빠른 검색</string>
+    <string name="reorder_quick_search">빠른 검색 순서 변경</string>
     <string name="quick_search_tip">빠른 검색을 추가하려면 \"+\" 버튼을 누르세요.</string>
     <string name="add_quick_search_dialog_title">빠른 검색 추가</string>
     <string name="name_is_empty">이름이 비어 있습니다.</string>

@@ -83,6 +83,7 @@
     <string name="remove_from_favourites">移除收藏</string>
     <string name="delete_downloads">刪除下載</string>
     <string name="quick_search">快速搜尋</string>
+    <string name="reorder_quick_search">調整快速搜尋順序</string>
     <string name="quick_search_tip">點選“+”以新增快速搜尋</string>
     <string name="add_quick_search_dialog_title">新增快速搜尋</string>
     <string name="name_is_empty">名稱是空的</string>

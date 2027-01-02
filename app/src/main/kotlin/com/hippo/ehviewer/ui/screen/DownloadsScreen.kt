@@ -1,16 +1,14 @@
 package com.hippo.ehviewer.ui.screen
 
 import android.content.Context
-import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -50,7 +48,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Reorder
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -58,6 +55,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxValue
@@ -65,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.fork.SwipeToDismissBox
 import androidx.compose.material3.fork.SwipeToDismissBoxState
+import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -81,13 +80,9 @@ import androidx.compose.runtime.saveable.rememberSerializable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -146,7 +141,6 @@ import com.hippo.ehviewer.ui.tools.awaitSingleChoice
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import moe.tarsin.coroutines.runSuspendCatching
 import moe.tarsin.navigate
@@ -192,20 +186,21 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
     var filterState by rememberSerializable { mutableStateOf(DownloadsFilterState(filterMode, Settings.recentDownloadLabel.value)) }
     var invalidateKey by rememberSaveable { mutableStateOf(false) }
     var isLoading by rememberSaveable { mutableStateOf(true) }
-    var searchBarExpanded by rememberSaveable { mutableStateOf(false) }
-    var searchBarOffsetY by remember { mutableIntStateOf(0) }
+    val searchBarState = rememberSearchBarState()
+    val scrollBehavior = rememberSearchBarScrollBehavior()
+    val searchBarExpanded = searchBarState.active
     val animateItems by Settings.animateItems.collectAsState()
 
     var fabExpanded by remember { mutableStateOf(false) }
-    var fabHidden by remember { mutableStateOf(false) }
     val checkedInfoMap = remember { mutableStateMapOf<Long, DownloadInfo>() }
     val selectMode by rememberUpdatedState(checkedInfoMap.isNotEmpty())
     val currentSortMode = SortMode.from(sortMode)
-    val canReorder = currentSortMode == SortMode.Custom && filterState.allowsGalleryReorder &&
-        !gridView && !searchBarExpanded && !selectMode
+    val canReorder by rememberUpdatedState(filterState.canReorder(currentSortMode, gridView, searchBarExpanded, selectMode))
     DrawerHandle(!selectMode && !searchBarExpanded)
+    LaunchedEffect(searchBarExpanded) {
+        if (searchBarExpanded) checkedInfoMap.clear()
+    }
 
-    val density = LocalDensity.current
     val canTranslate = Settings.showTagTranslations.value && EhTagDatabase.translatable && EhTagDatabase.initialized
     val ehTags = EhTagDatabase.takeIf { canTranslate }
     fun getTranslation(tag: String) = ehTags?.run {
@@ -280,11 +275,11 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
     fun switchLabel(label: String?) {
         Settings.recentDownloadLabel.value = label
         filterState = filterState.copy(label = label)
-        fabHidden = false
+        scrollBehavior.scrollState.scrollOffset = 0f
     }
 
     LaunchedEffect(filterState) {
-        searchBarOffsetY = 0
+        scrollBehavior.scrollState.scrollOffset = 0f
     }
 
     ProvideSideSheetContent { drawerState ->
@@ -384,28 +379,28 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
         ) {
             item {
                 ListItem(
-                    modifier = Modifier.clip(CardDefaults.shape).clickable {
+                    selected = filterState.label == "",
+                    onClick = {
                         switchLabel("")
                         closeSheet()
                     },
-                    shadowElevation = 1.dp,
-                    headlineContent = {
+                    content = {
                         Text("$allName [$totalCount]")
                     },
-                    colors = listItemOnDrawerColor(filterState.label == ""),
+                    colors = ListItemDefaults.onDrawerColors(),
                 )
             }
             item {
                 ListItem(
-                    modifier = Modifier.clip(CardDefaults.shape).clickable {
+                    selected = filterState.label == null,
+                    onClick = {
                         switchLabel(null)
                         closeSheet()
                     },
-                    shadowElevation = 1.dp,
-                    headlineContent = {
+                    content = {
                         Text("$emptyLabelName [${downloadsCount.getOrDefault(null, 0)}]")
                     },
-                    colors = listItemOnDrawerColor(filterState.label == null),
+                    colors = ListItemDefaults.onDrawerColors(),
                 )
             }
 
@@ -417,7 +412,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                     id,
                     enabled = editEnable,
                     animateItemModifier = Modifier.thenIf(animateItems) { animateItem() },
-                ) { isDragging ->
+                ) { _ ->
                     // Not using rememberSwipeToDismissBoxState to prevent LazyColumn from reusing it
                     // SQLite may reuse ROWIDs from previously deleted rows so they'll have the same key
                     val dismissState = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, positionalThreshold) }
@@ -442,21 +437,15 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                             }
                         },
                     ) {
-                        val elevation by animateDpAsState(
-                            if (isDragging) {
-                                8.dp // md.sys.elevation.level4
-                            } else {
-                                1.dp // md.sys.elevation.level1
-                            },
-                            label = "elevation",
-                        )
+                        val interactionSource = remember { MutableInteractionSource() }
                         ListItem(
-                            modifier = Modifier.clip(CardDefaults.shape).clickable {
+                            selected = filterState.label == item,
+                            onClick = {
                                 switchLabel(item)
                                 closeSheet()
                             },
-                            shadowElevation = elevation,
-                            headlineContent = {
+                            interactionSource = interactionSource,
+                            content = {
                                 val name = if (filterMode == DownloadsFilterMode.ARTIST) getTranslation(label) else label
                                 Text("$name [${downloadsCount.getOrDefault(item, 0)}]")
                             },
@@ -480,12 +469,13 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                                         },
                                         shapes = IconButtonDefaults.shapes(),
                                     ) {
-                                        Icon(imageVector = Icons.Default.Edit, contentDescription = null)
+                                        Icon(imageVector = Icons.Default.Edit, contentDescription = renameLabel)
                                     }
                                     IconButton(
                                         onClick = {},
                                         shapes = IconButtonDefaults.shapes(),
                                         modifier = Modifier.draggableHandle(
+                                            interactionSource = interactionSource,
                                             onDragStarted = {
                                                 hapticFeedback.performHapticFeedback(HapticFeedbackType.START)
                                                 fromIndex = index
@@ -508,7 +498,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                                     }
                                 }
                             },
-                            colors = listItemOnDrawerColor(filterState.label == item),
+                            colors = ListItemDefaults.onDrawerColors(),
                         )
                     }
                 }
@@ -521,18 +511,14 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
         override val keyword = LABEL_PREFIX + label
         override fun onClick() {
             searchFieldState.setTextAndPlaceCursorAtEnd(keyword)
-            searchBarExpanded = false
+            launch { searchBarState.animateToCollapsed() }
             switchLabel(label)
         }
     }
     SearchBarScreen(
         onApplySearch = { filterState = filterState.copy(keyword = it) },
-        expanded = searchBarExpanded,
-        onExpandedChange = {
-            searchBarExpanded = it
-            fabHidden = it
-            if (it) checkedInfoMap.clear()
-        },
+        searchBarState = searchBarState,
+        scrollBehavior = scrollBehavior,
         title = title,
         searchFieldHint = hint,
         searchFieldState = searchFieldState,
@@ -544,7 +530,6 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                 EhDB.searchDownloadLabel(label, 10).map(::DownloadLabelSuggestion)
             }
         },
-        searchBarOffsetY = { searchBarOffsetY },
         trailingIcon = {
             var expanded by remember { mutableStateOf(false) }
             val sideSheetState = LocalSideSheetState.current
@@ -607,30 +592,13 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
     ) { contentPadding ->
         val height by collectListThumbSizeAsState()
         val realPadding = contentPadding + PaddingValues(dimensionResource(id = com.hippo.ehviewer.R.dimen.gallery_list_margin_h), dimensionResource(id = com.hippo.ehviewer.R.dimen.gallery_list_margin_v))
-        val searchBarConnection = remember {
-            val slop = ViewConfiguration.get(contextOf<Context>()).scaledTouchSlop
-            val topPaddingPx = with(density) { contentPadding.calculateTopPadding().roundToPx() }
-            object : NestedScrollConnection {
-                override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-                    val dy = -consumed.y
-                    if (dy >= slop) {
-                        fabHidden = true
-                    } else if (dy <= -slop / 2) {
-                        fabHidden = false
-                    }
-                    searchBarOffsetY = (searchBarOffsetY - dy).roundToInt().coerceIn(-topPaddingPx, 0)
-                    return Offset.Zero // We never consume it
-                }
-            }
-        }
-
         Crossfade(targetState = gridView, label = "Downloads") { showGridView ->
             if (showGridView) {
                 val gridInterval = dimensionResource(com.hippo.ehviewer.R.dimen.gallery_grid_interval)
                 val thumbColumns by Settings.thumbColumns.collectAsState()
                 FastScrollLazyVerticalStaggeredGrid(
                     columns = StaggeredGridCells.Fixed(thumbColumns),
-                    modifier = Modifier.nestedScroll(searchBarConnection).fillMaxSize(),
+                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).fillMaxSize(),
                     contentPadding = realPadding,
                     verticalItemSpacing = gridInterval,
                     horizontalArrangement = Arrangement.spacedBy(gridInterval),
@@ -707,7 +675,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                     }
                 }
                 FastScrollLazyColumn(
-                    modifier = Modifier.nestedScroll(searchBarConnection).fillMaxSize(),
+                    modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection).fillMaxSize(),
                     state = listState,
                     contentPadding = realPadding,
                     verticalArrangement = Arrangement.spacedBy(dimensionResource(com.hippo.ehviewer.R.dimen.gallery_list_interval)),
@@ -755,7 +723,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
                                             dragGestureDetector = dragDetector,
                                             onDragStarted = {
                                                 val origin = list.indexOfFirst { it.gid == info.gid }
-                                                if (origin >= 0) {
+                                                if (canReorder && !saving && origin >= 0) {
                                                     drag = GalleryDrag(info.gid, origin, list)
                                                     feedback.performHapticFeedback(HapticFeedbackType.START)
                                                 }
@@ -805,7 +773,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
     }
 
     val hideFab by asyncState(
-        produce = { fabHidden },
+        produce = { scrollBehavior.overHalf || searchBarState.active },
         transform = {
             onEachLatest { hide ->
                 if (!hide) delay(FAB_ANIMATE_TIME.toLong())

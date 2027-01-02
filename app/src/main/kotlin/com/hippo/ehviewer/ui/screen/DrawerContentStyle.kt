@@ -7,20 +7,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 
 @Composable
-fun selectedListItemColor() = ListItemDefaults.colors(
-    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-    headlineColor = MaterialTheme.colorScheme.onSecondaryContainer,
-    trailingIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-)
-
-@Composable
-fun listItemOnDrawerColor(selected: Boolean) = if (selected) {
-    selectedListItemColor()
-} else {
-    ListItemDefaults.colors(
-        containerColor = DrawerDefaults.modalContainerColor,
-    )
-}
+fun ListItemDefaults.onDrawerColors() = colors(containerColor = DrawerDefaults.modalContainerColor)
 
 @Composable
 fun topBarOnDrawerColor() = TopAppBarDefaults.topAppBarColors(

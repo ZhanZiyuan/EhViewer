@@ -3,6 +3,7 @@ package com.hippo.ehviewer.ui.screen
 import com.ehviewer.core.database.model.DownloadInfo
 import com.ehviewer.core.util.containsIgnoreCase
 import com.hippo.ehviewer.download.DownloadsFilterMode
+import com.hippo.ehviewer.download.SortMode
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -13,6 +14,8 @@ data class DownloadsFilterState(
     val keyword: String = "",
 ) {
     val allowsGalleryReorder get() = keyword.isEmpty() && state == -1 && (label == "" || mode == DownloadsFilterMode.CUSTOM)
+
+    fun canReorder(sort: SortMode, grid: Boolean, searching: Boolean, selecting: Boolean) = sort == SortMode.Custom && allowsGalleryReorder && !grid && !searching && !selecting
 }
 
 fun DownloadsFilterState.take(info: DownloadInfo) = mode.take(info, label) &&
