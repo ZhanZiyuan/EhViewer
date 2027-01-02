@@ -9,15 +9,29 @@ import coil3.decode.DecodeUtils
 import coil3.decode.Decoder
 import coil3.decode.ImageSource
 import coil3.fetch.SourceFetchResult
+import coil3.getExtra
 import coil3.gif.isAnimatedWebP
 import coil3.request.Options
+import coil3.request.allowHardware
 import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import okio.FileSystem
 
-class AnimatedWebPDecoder(private val source: ByteBuffer) : Decoder {
-    override suspend fun decode() = DecodeResult(AnimatedWebPDrawable(source).asImage(), false)
+class AnimatedWebPDecoder(private val source: ByteBuffer, private val threshold: Int) : Decoder {
+    override suspend fun decode(): DecodeResult {
+        currentCoroutineContext().ensureActive()
+        val drawable = AnimatedWebPDrawable(source, threshold)
+        try {
+            currentCoroutineContext().ensureActive()
+            return DecodeResult(drawable.asImage(), false)
+        } catch (failure: Throwable) {
+            drawable.close()
+            throw failure
+        }
+    }
 
     object Factory : Decoder.Factory {
         override fun create(
@@ -25,7 +39,10 @@ class AnimatedWebPDecoder(private val source: ByteBuffer) : Decoder {
             options: Options,
             imageLoader: ImageLoader,
         ) = if (DecodeUtils.isAnimatedWebP(result.source.source())) {
-            result.source.toByteBufferOrNull()?.let { AnimatedWebPDecoder(it) }
+            result.source.toByteBufferOrNull()?.takeIf { it.isDirect }?.let {
+                val threshold = if (options.allowHardware) options.getExtra(hardwareThresholdKey) else 0
+                AnimatedWebPDecoder(it.slice().asReadOnlyBuffer(), threshold)
+            }
         } else {
             null
         }

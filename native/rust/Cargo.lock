@@ -312,7 +312,6 @@ dependencies = [
  "image",
  "jni 0.21.1",
  "jni_fn",
- "libwebp-sys2",
  "log",
  "memmap2",
  "ndk",

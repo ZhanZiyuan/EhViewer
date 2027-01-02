@@ -15,6 +15,14 @@ val jniExports = setOf("JNI_OnLoad", "Java_com_hippo_ehviewer_jni_HashKt_sha1") 
         "openArchive", "closeArchive", "extractToByteBuffer", "extractForReading", "extractToFd", "releaseByteBuffer",
         "getExtension", "needPassword", "providePassword", "archiveFdBatch",
     ).map { "Java_com_hippo_ehviewer_jni_ArchiveKt_$it" } +
+    listOf(
+        "nativeCreateDecoder",
+        "nativeGetImageInfo",
+        "nativeAdvanceFrame",
+        "nativeCopyFrameToBitmap",
+        "nativeCopyFrameToHardware",
+        "nativeDestroyDecoder",
+    ).map { "Java_com_hippo_ehviewer_coil_AnimatedWebPDrawableKt_$it" } +
     listOf("isGif", "rewriteGifSource", "mmap", "munmap").map { "Java_com_hippo_ehviewer_jni_GifUtilsKt_$it" }
 
 fun elfAlignment(data: ByteArray, abi: String): List<Long> {
