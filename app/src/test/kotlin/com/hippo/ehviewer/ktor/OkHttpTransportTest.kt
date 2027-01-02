@@ -54,12 +54,15 @@ class OkHttpTransportTest {
         var attempts = 0
         var failures = 0
         fun choose(available: Boolean, enabled: Boolean, fail: Boolean = false) = createTransport(
-            cronetAvailable = available,
             cronetEnabled = enabled,
             cronet = {
-                attempts++
-                check(!fail)
-                "Cronet"
+                if (available) {
+                    attempts++
+                    check(!fail)
+                    "Cronet"
+                } else {
+                    null
+                }
             },
             onCronetFailure = { failures++ },
         ) { "OkHttp" }

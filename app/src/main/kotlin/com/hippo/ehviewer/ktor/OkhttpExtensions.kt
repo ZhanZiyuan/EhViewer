@@ -85,16 +85,15 @@ private class DnsCancellation(private val resolver: Dns) : EventListener(), Dns 
     }
 }
 
-internal inline fun <T> createTransport(
-    cronetAvailable: Boolean,
+internal inline fun <T : Any> createTransport(
     cronetEnabled: Boolean,
-    cronet: () -> T,
+    cronet: () -> T?,
     onCronetFailure: (Exception) -> Unit,
     okHttp: () -> T,
 ): T {
-    if (cronetAvailable && cronetEnabled) {
+    if (cronetEnabled) {
         try {
-            return cronet()
+            cronet()?.let { return it }
         } catch (error: Exception) {
             onCronetFailure(error)
         }

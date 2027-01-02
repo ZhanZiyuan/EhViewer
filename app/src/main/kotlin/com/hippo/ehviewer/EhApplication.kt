@@ -237,12 +237,15 @@ class EhApplication : Application(), SingletonImageLoader.Factory {
 
         val ktorClient by lazy {
             createTransport(
-                cronetAvailable = isCronetAvailable,
                 cronetEnabled = Settings.enableCronet.value,
                 cronet = {
-                    HttpClient(Cronet) {
-                        engine { configureClient(Settings.enableQuic.value) }
-                        configureCommon()
+                    if (isCronetAvailable) {
+                        HttpClient(Cronet) {
+                            engine { configureClient(Settings.enableQuic.value) }
+                            configureCommon()
+                        }
+                    } else {
+                        null
                     }
                 },
                 onCronetFailure = { logcat(it) },
