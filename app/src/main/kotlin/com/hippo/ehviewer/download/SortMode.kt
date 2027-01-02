@@ -51,7 +51,7 @@ data class SortMode(val field: Field, val order: Order, val groupByDownloadLabel
         }
         val Default = SortMode(Field.TIME, Order.DESC)
         val Custom = SortMode(Field.CUSTOM, Order.ASC)
-        val All = listOf(
+        val All: List<SortMode> = [
             Default,
             SortMode(Field.TIME, Order.ASC),
             SortMode(Field.GID, Order.DESC),
@@ -61,6 +61,6 @@ data class SortMode(val field: Field, val order: Order, val groupByDownloadLabel
             SortMode(Field.PAGES, Order.ASC),
             SortMode(Field.PAGES, Order.DESC),
             Custom,
-        )
+        ]
     }
 }

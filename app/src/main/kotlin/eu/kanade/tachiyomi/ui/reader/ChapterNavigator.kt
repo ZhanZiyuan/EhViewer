@@ -59,7 +59,7 @@ fun ChapterNavigator(
     ) {
         val labels = PageLabels(totalPages, rememberTextStyleNumberMaxSize(LocalTextStyle.current).width)
         val description = stringResource(R.string.go_to_hint, currentPage, totalPages)
-        val steps = totalPages - 2
+        val steps = (totalPages - 2).coerceAtLeast(0)
         val maxTickCount = defaultMaxTickCount()
         val interactionSource = remember { MutableInteractionSource() }
         if (steps < maxTickCount) {
