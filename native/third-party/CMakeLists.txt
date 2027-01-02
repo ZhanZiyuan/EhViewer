@@ -101,13 +101,13 @@ option(ENABLE_CAT OFF)
 option(ENABLE_UNZIP OFF)
 option(ENABLE_TEST OFF)
 
-set(LIBARCHIVE_PATCH
-        ${CMAKE_CURRENT_LIST_DIR}/0001-Fix-zip_time-performance.patch
-        ${CMAKE_CURRENT_LIST_DIR}/0002-Use-UTF-8-as-default-charset-on-bionic.patch
-)
+set(LIBARCHIVE_PATCH ${CMAKE_CURRENT_LIST_DIR}/0001-Fix-zip_time-performance.patch)
 set(LIBARCHIVE_REVISION 03036ffa409a2aa1c5bbad35be2202641a040fda) # v3.8.11
-# Key the patched checkout and its FetchContent stamps to the same revision.
-set(LIBARCHIVE_CONTENT_NAME libarchive-${LIBARCHIVE_REVISION})
+# A revision alone can reuse a checkout and stamps from an older patch set.
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${LIBARCHIVE_PATCH}")
+file(SHA256 "${LIBARCHIVE_PATCH}" LIBARCHIVE_PATCH_HASH)
+string(SUBSTRING "${LIBARCHIVE_PATCH_HASH}" 0 16 LIBARCHIVE_PATCH_ID)
+set(LIBARCHIVE_CONTENT_NAME libarchive-${LIBARCHIVE_REVISION}-${LIBARCHIVE_PATCH_ID})
 FetchContent_Declare(
         ${LIBARCHIVE_CONTENT_NAME}
         GIT_REPOSITORY https://github.com/libarchive/libarchive.git

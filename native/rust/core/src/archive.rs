@@ -17,6 +17,46 @@ pub use stored::StoredBuffer;
 use stored::StoredPool;
 use sys::*;
 
+// libarchive converts flagged ZIP names to the calling thread's codeset. In a C
+// locale this can reject valid pages. Leave unflagged names in their original
+// encoding and never change the application's process-wide locale.
+struct FilenameLocale(libc::locale_t);
+
+impl Drop for FilenameLocale {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: this thread owns the locale and restores its caller before exit.
+            unsafe { libc::freelocale(self.0) };
+        }
+    }
+}
+
+fn with_filename_locale<T>(operation: impl FnOnce() -> T) -> T {
+    thread_local! {
+        static UTF8: FilenameLocale = {
+            let name = if cfg!(target_vendor = "apple") { c"en_US.UTF-8" } else { c"C.UTF-8" };
+            // SAFETY: newlocale creates a private locale from a static C string.
+            FilenameLocale(unsafe {
+                libc::newlocale(libc::LC_CTYPE_MASK, name.as_ptr(), std::ptr::null_mut())
+            })
+        };
+    }
+    struct Restore(libc::locale_t);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if !self.0.is_null() {
+                // SAFETY: the previous locale belongs to this thread and remains valid.
+                unsafe { libc::uselocale(self.0) };
+            }
+        }
+    }
+    UTF8.with(|locale| {
+        // SAFETY: a null locale only queries the current one on unsupported hosts.
+        let _restore = Restore(unsafe { libc::uselocale(locale.0) });
+        operation()
+    })
+}
+
 const OK: i32 = 0;
 const EOF: i32 = 1;
 const REG: libc::mode_t = 0o100000;
@@ -146,7 +186,9 @@ impl Reader {
     }
     fn header(&mut self) -> Result<Option<*mut sys::Entry>> {
         let mut entry = std::ptr::null_mut();
-        let status = unsafe { archive_read_next_header(self.handle.as_ptr(), &mut entry) };
+        let status = with_filename_locale(|| unsafe {
+            archive_read_next_header(self.handle.as_ptr(), &mut entry)
+        });
         if status == EOF {
             return Ok(None);
         }
@@ -813,7 +855,9 @@ impl ZipWriter {
             archive_entry_set_size(e.0.as_ptr(), length as i64);
             archive_entry_set_filetype(e.0.as_ptr(), REG);
             archive_entry_set_perm(e.0.as_ptr(), 0o644);
-            writer.check(archive_write_header(a, e.0.as_ptr()))?;
+            writer.check(with_filename_locale(|| {
+                archive_write_header(a, e.0.as_ptr())
+            }))?;
         }
         let mut remaining = length;
         let mut buffer = [0; 65536];
