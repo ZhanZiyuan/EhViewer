@@ -63,6 +63,19 @@ class CustomDownloadOrderTest {
     }
 
     @Test
+    fun galleryDragIsExclusiveToAnUnobstructedCustomList() {
+        val view = DownloadsFilterState(DownloadsFilterMode.CUSTOM, "named")
+        for (sort in SortMode.All) {
+            for (mask in 0..7) {
+                val allowed = view.canReorder(sort, grid = mask and 1 != 0, searching = mask and 2 != 0, selecting = mask and 4 != 0)
+                assertEquals(sort == SortMode.Custom && mask == 0, allowed)
+            }
+        }
+        assertFalse(view.copy(keyword = "filtered").canReorder(SortMode.Custom, false, false, false))
+        assertTrue(view.canReorder(SortMode.Custom, false, false, false))
+    }
+
+    @Test
     fun onlyClearSearchAndSafeFiltersAllowDrag() {
         val all = DownloadsFilterState(DownloadsFilterMode.ARTIST, "")
         assertTrue(all.allowsGalleryReorder)

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.layout.LazyLayoutCacheWindow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.BottomSheetDefaults
@@ -227,7 +226,7 @@ fun ReaderScreen(pageLoader: PageLoader, info: BaseGalleryInfo?) {
     val wide = if (doublePage) pageLoader.widePages.collectAsState().value else null
     val slots = remember(doublePage, cover, wide) { PageSlots(pageLoader.size, doublePage, cover, wide) }
     val position = rememberReaderPosition(pageLoader)
-    val lazyListState = rememberLazyListState(LazyLayoutCacheWindow(SCROLL_FRACTION, SCROLL_FRACTION), position.index)
+    val lazyListState = rememberLazyListState(initialFirstVisibleItemIndex = position.index)
     val pagerState = rememberPagerState(slots.slotOf(position.index)) { slots.size }
     var appbarVisible by remember { mutableStateOf(false) }
     // A disappearing slider may not dispatch a final gesture callback.

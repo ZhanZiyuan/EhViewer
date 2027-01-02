@@ -70,7 +70,7 @@ fun IntSliderPreference(
                         enabled = enabled,
                         valueRange = valueRange,
                         steps = valueSteps,
-                        onValueChangeFinished = { value = sliderValue },
+                        onValueChangeFinished = { if (value != sliderValue) value = sliderValue },
                     )
                     if (valueText != null) {
                         val theme = LocalPreferenceTheme.current

@@ -28,11 +28,15 @@ dependencyResolutionManagement {
 }
 
 plugins {
-    id("com.android.settings") version "9.4.1"
+    id("com.android.settings") version "9.5.3"
 }
 
 android {
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
     minSdk = 26
     targetSdk = 37
     ndkVersion = "29.0.14206865"

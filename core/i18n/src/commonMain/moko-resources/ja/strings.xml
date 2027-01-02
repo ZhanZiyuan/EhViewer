@@ -87,6 +87,10 @@
     <string name="remove_from_favourites">お気に入りから削除</string>
     <string name="delete_downloads">ダウンロードを削除</string>
     <string name="quick_search">クイック検索</string>
+    <string name="reorder_quick_search">クイック検索を並べ替え</string>
+    <string name="close_search">検索を閉じる</string>
+    <string name="clear_search_text">検索文字列を消去</string>
+    <string name="send_comment">コメントを送信</string>
     <string name="quick_search_tip">「+」をタップしてクイック検索を追加します</string>
     <string name="add_quick_search_dialog_title">クイック検索を追加</string>
     <string name="translate_tag_for_tagger">タグの翻訳を使用する</string>

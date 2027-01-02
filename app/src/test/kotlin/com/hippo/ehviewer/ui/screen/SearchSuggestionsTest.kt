@@ -1,16 +1,57 @@
 package com.hippo.ehviewer.ui.screen
 
+import androidx.compose.ui.Modifier
+import com.ehviewer.core.ui.util.thenIf
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SearchSuggestionsTest {
     private class Item(override val keyword: String, source: String) : Suggestion(source) {
         override fun onClick() = Unit
+    }
+
+    @Test
+    fun measuredInsetsAreAppliedOnceAndRecomputedOnRotation() {
+        assertEquals(88f, searchTopPx(-Float.MAX_VALUE) { 88f })
+        assertEquals(0f, searchTopPx(Float.NaN) { 0f })
+        var reads = 0
+        for (visible in listOf(88f, 46f, 0f)) {
+            val top = searchTopPx(-88f) {
+                reads++
+                visible
+            }
+            assertEquals(88f, top)
+        }
+        assertEquals(0, reads)
+        assertEquals(64f, searchTopPx(-64f) { 0f })
+        assertEquals(0f, searchTopPx(0f) { 0f })
+    }
+
+    @Test
+    fun disablingPlacementAnimationKeepsTheInteractiveRow() {
+        val row = object : Modifier.Element {}
+        val animation = object : Modifier.Element {}
+        fun elements(animateItems: Boolean) = row.thenIf(animateItems) { then(animation) }
+            .foldIn(emptyList<Modifier.Element>()) { items, element -> items + element }
+
+        assertEquals(listOf(row), elements(false))
+        assertEquals(listOf(row, animation), elements(true))
+    }
+
+    @Test
+    fun prefixChangesDoNotInterruptAScrolledList() {
+        assertTrue(shouldAnchorSuggestions(0, 0, null, "history:a"))
+        assertTrue(shouldAnchorSuggestions(0, 0, "history:a", "tag:a"))
+        assertFalse(shouldAnchorSuggestions(0, 0, "tag:a", "tag:a"))
+        assertFalse(shouldAnchorSuggestions(0, 1, "history:a", "tag:a"))
+        assertFalse(shouldAnchorSuggestions(3, 0, "history:a", null))
     }
 
     @Test

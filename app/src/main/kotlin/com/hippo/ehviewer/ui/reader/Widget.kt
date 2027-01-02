@@ -85,9 +85,9 @@ fun SliderChoice(
     startSlot: @Composable () -> Unit,
     endSlot: @Composable () -> Unit,
     range: IntRange,
-    field: MutableState<Int>,
+    value: Int,
+    onValueChange: (Int) -> Unit,
 ) {
-    var value by field
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -95,7 +95,7 @@ fun SliderChoice(
         startSlot()
         Slider(
             value = value,
-            onValueChange = { value = it },
+            onValueChange = onValueChange,
             modifier = Modifier.weight(1f).padding(8.dp),
             valueRange = range,
         )

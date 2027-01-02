@@ -86,6 +86,10 @@
     <string name="add_to_favourites">เพิ่มเข้าในรายการโปรด</string>
 
     <string name="quick_search">ค้นหาอย่างด่วน</string>
+    <string name="reorder_quick_search">จัดลำดับการค้นหาอย่างด่วนใหม่</string>
+    <string name="close_search">ปิดการค้นหา</string>
+    <string name="clear_search_text">ล้างข้อความค้นหา</string>
+    <string name="send_comment">ส่งความคิดเห็น</string>
     <string name="quick_search_tip">แตะ \"+\" เพื่อเพิ่มการค้นหาอย่างด่วน</string>
     <string name="add_quick_search_dialog_title">เพิ่มค้นหาอย่างด่วน</string>
     <string name="name_is_empty">ชื่อห้ามเว้นว่างไว้</string>
