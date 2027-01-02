@@ -329,4 +329,10 @@
     <string name="pref_double_page_cover">Erste Seite einzeln anzeigen</string>
     <string name="pref_show_reader_previews">Seitenvorschau anzeigen</string>
     <string name="pref_double_page_never">Nie</string>
+    <string name="batch_torrent_copy">Magnet-Links der Torrents kopieren</string>
+    <string name="batch_torrent_pick_mode">Torrent-Auswahl beim gesammelten Kopieren</string>
+    <string name="batch_torrent_largest">Größte Datei</string>
+    <string name="batch_torrent_latest">Neuester Torrent</string>
+    <string name="batch_torrent_result">%1$d Links kopiert · %2$d ohne nutzbaren Torrent · %3$d fehlgeschlagen</string>
+    <string name="batch_torrent_clipboard_failed">Links konnten nicht in die Zwischenablage kopiert werden</string>
 </resources>

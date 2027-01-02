@@ -85,4 +85,10 @@
     <string name="pref_double_page_cover">İlk sayfayı ayrı göster</string>
     <string name="pref_show_reader_previews">Sayfa küçük resimlerini göster</string>
     <string name="pref_double_page_never">Asla</string>
+    <string name="batch_torrent_copy">Torrent magnet bağlantılarını kopyala</string>
+    <string name="batch_torrent_pick_mode">Toplu kopyalama için torrent seçimi</string>
+    <string name="batch_torrent_largest">En büyük boyut</string>
+    <string name="batch_torrent_latest">En yeni</string>
+    <string name="batch_torrent_result">%1$d bağlantı kopyalandı · %2$d öğede geçerli torrent yok · %3$d işlem başarısız</string>
+    <string name="batch_torrent_clipboard_failed">Bağlantılar panoya kopyalanamadı</string>
 </resources>

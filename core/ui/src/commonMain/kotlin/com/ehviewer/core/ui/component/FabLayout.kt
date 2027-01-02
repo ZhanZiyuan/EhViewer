@@ -8,6 +8,7 @@ import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.MutatorMutex
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -94,8 +95,9 @@ class FabLayoutState(
 private val fabSyncSchedule = Schedule.linear<Throwable>(100.microseconds)
 
 fun interface FabBuilder {
-    fun onClick(icon: ImageVector, autoClose: Boolean, that: suspend () -> Unit)
-    fun onClick(icon: ImageVector, that: suspend () -> Unit) = onClick(icon, true, that)
+    fun add(icon: ImageVector, autoClose: Boolean, contentDescription: String?, action: suspend () -> Unit)
+
+    fun onClick(icon: ImageVector, autoClose: Boolean = true, contentDescription: String? = null, that: suspend () -> Unit) = add(icon, autoClose, contentDescription, that)
 }
 
 @Composable
@@ -165,12 +167,14 @@ fun FabLayout(
         contentAlignment = Alignment.BottomEnd,
     ) {
         if (!state.appearProgress.isRunning && !updatedHidden) {
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = animatedProgress },
                 contentAlignment = Alignment.BottomEnd,
             ) {
+                // Wrap into another column when a short window cannot fit the expanded actions.
+                val rows = ((constraints.maxHeight - with(density) { 60.dp.roundToPx() } - padding) / interval).coerceAtLeast(1)
                 with(secondaryFab) {
-                    forEachIndexed { index, (imageVector, autoClose, onClick) ->
+                    forEachIndexed { index, (imageVector, autoClose, description, onClick) ->
                         SmallFloatingActionButton(
                             onClick = {
                                 launch(Dispatchers.Default) {
@@ -179,11 +183,13 @@ fun FabLayout(
                                 }
                             },
                             modifier = Modifier.padding(20.dp).offset {
-                                val distance = lerp(0, interval * (size - index) + padding, animatedProgress)
-                                IntOffset(0, -distance)
+                                val position = size - index - 1
+                                val x = lerp(0, interval * (position / rows), animatedProgress)
+                                val y = lerp(0, interval * (position % rows + 1) + padding, animatedProgress)
+                                IntOffset(-x, -y)
                             },
                         ) {
-                            Icon(imageVector = imageVector, contentDescription = null)
+                            Icon(imageVector = imageVector, contentDescription = description)
                         }
                     }
                 }
@@ -209,9 +215,11 @@ fun FabLayout(
     }
 }
 
+private data class FabAction(val icon: ImageVector, val autoClose: Boolean, val description: String?, val action: suspend () -> Unit)
+
 private fun buildFab(builder: FabBuilder.() -> Unit) = buildList {
-    builder { icon, autoClose, action ->
-        add(Triple(icon, autoClose, action))
+    builder { icon, autoClose, description, action ->
+        add(FabAction(icon, autoClose, description, action))
     }
 }
 

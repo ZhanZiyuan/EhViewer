@@ -512,4 +512,10 @@
     <string name="pref_double_page_cover">單獨顯示第一頁</string>
     <string name="pref_show_reader_previews">顯示頁面縮圖</string>
     <string name="pref_double_page_never">永不啟用</string>
+    <string name="batch_torrent_copy">複製種子磁力連結</string>
+    <string name="batch_torrent_pick_mode">批量複製時的種子選擇</string>
+    <string name="batch_torrent_largest">檔案最大</string>
+    <string name="batch_torrent_latest">時間最新</string>
+    <string name="batch_torrent_result">已複製 %1$d 條連結，%2$d 個畫廊沒有可用種子，%3$d 個取得失敗</string>
+    <string name="batch_torrent_clipboard_failed">無法將連結複製到剪貼簿</string>
 </resources>

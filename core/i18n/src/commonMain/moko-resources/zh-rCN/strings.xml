@@ -634,4 +634,10 @@
     <string name="pref_double_page_cover">首页单独显示</string>
     <string name="pref_show_reader_previews">显示页面缩略图</string>
     <string name="pref_double_page_never">从不启用</string>
+    <string name="batch_torrent_copy">复制种子磁力链接</string>
+    <string name="batch_torrent_pick_mode">批量复制时的选种规则</string>
+    <string name="batch_torrent_largest">体积最大</string>
+    <string name="batch_torrent_latest">时间最新</string>
+    <string name="batch_torrent_result">已复制 %1$d 条链接，%2$d 个画廊无可用种子，%3$d 个获取失败</string>
+    <string name="batch_torrent_clipboard_failed">无法将链接复制到剪贴板</string>
 </resources>

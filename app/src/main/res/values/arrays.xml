@@ -16,6 +16,16 @@
 
 <resources xmlns:tools="http://schemas.android.com/tools">
 
+    <string-array name="batch_torrent_pick_mode_entries" translatable="false">
+        <item>@string/batch_torrent_largest</item>
+        <item>@string/batch_torrent_latest</item>
+    </string-array>
+
+    <integer-array name="batch_torrent_pick_mode_values" translatable="false">
+        <item>0</item>
+        <item>1</item>
+    </integer-array>
+
     <string-array name="toplist_entries" translatable="false">
         <item>@string/toplist_alltime</item>
         <item>@string/toplist_pastyear</item>
