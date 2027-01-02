@@ -124,7 +124,7 @@ internal val SearchBarState.active
     get() = currentValue == SearchBarValue.Expanded || targetValue == SearchBarValue.Expanded || isAnimating
 
 // The measured scroll range includes the status bar. Keep the list inset stable as the bar slides.
-internal fun searchTopPx(limit: Float, measured: Float): Float = if (limit.isFinite() && limit > -Float.MAX_VALUE && limit < 0f) -limit else measured.coerceAtLeast(0f)
+internal inline fun searchTopPx(limit: Float, measured: () -> Float): Float = if (limit > -Float.MAX_VALUE && limit < 0f) -limit else measured().coerceAtLeast(0f)
 
 internal fun shouldAnchorSuggestions(index: Int, offset: Int, before: String?, after: String?) = index == 0 && offset == 0 && before != after
 
@@ -256,7 +256,7 @@ fun SearchBarScreen(
             leadingIcon = {
                 if (expanded) {
                     IconButton(onClick = { hideSearchView() }, shapes = IconButtonDefaults.shapes()) {
-                        Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(androidx.appcompat.R.string.abc_action_bar_up_description))
+                        Icon(Icons.AutoMirrored.Default.ArrowBack, contentDescription = stringResource(R.string.close_search))
                     }
                 } else {
                     val drawerState = LocalNavDrawerState.current
@@ -270,7 +270,7 @@ fun SearchBarScreen(
                     AnimatedContent(targetState = searchFieldState.text.isNotEmpty()) { hasText ->
                         if (hasText) {
                             IconButton(onClick = { searchFieldState.clearText() }, shapes = IconButtonDefaults.shapes()) {
-                                Icon(Icons.Default.Close, contentDescription = stringResource(androidx.appcompat.R.string.abc_searchview_description_clear))
+                                Icon(Icons.Default.Close, contentDescription = stringResource(R.string.clear_search_text))
                             }
                         } else {
                             IconButton(onClick = { navigate(ImageSearchScreenDestination) }, shapes = IconButtonDefaults.shapes()) {
@@ -306,7 +306,7 @@ fun SearchBarScreen(
         val insets = remember(padding, density, scrollBehavior) {
             object : PaddingValues by padding {
                 override fun calculateTopPadding() = with(density) {
-                    searchTopPx(scrollBehavior.scrollState.scrollOffsetLimit, padding.calculateTopPadding().toPx()).toDp()
+                    searchTopPx(scrollBehavior.scrollState.scrollOffsetLimit) { padding.calculateTopPadding().toPx() }.toDp()
                 }
             }
         }

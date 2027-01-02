@@ -84,6 +84,8 @@
 
     <string name="quick_search">Búsqueda rápida</string>
     <string name="reorder_quick_search">Reordenar búsqueda rápida</string>
+    <string name="close_search">Cerrar búsqueda</string>
+    <string name="clear_search_text">Borrar texto de búsqueda</string>
     <string name="send_comment">Enviar comentario</string>
     <string name="quick_search_tip">Pulsar \"+\" para añadir a la búsqueda rápida</string>
     <string name="add_quick_search_dialog_title">Añadir búsqueda rápida</string>

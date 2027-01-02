@@ -1,5 +1,7 @@
 package com.hippo.ehviewer.ui.screen
 
+import androidx.compose.ui.Modifier
+import com.ehviewer.core.ui.util.thenIf
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -17,11 +19,30 @@ class SearchSuggestionsTest {
 
     @Test
     fun measuredInsetsAreAppliedOnceAndRecomputedOnRotation() {
-        assertEquals(88f, searchTopPx(-Float.MAX_VALUE, 88f))
-        assertEquals(0f, searchTopPx(Float.NaN, 0f))
-        for (visible in listOf(88f, 46f, 0f)) assertEquals(88f, searchTopPx(-88f, visible))
-        assertEquals(64f, searchTopPx(-64f, 0f))
-        assertEquals(0f, searchTopPx(0f, 0f))
+        assertEquals(88f, searchTopPx(-Float.MAX_VALUE) { 88f })
+        assertEquals(0f, searchTopPx(Float.NaN) { 0f })
+        var reads = 0
+        for (visible in listOf(88f, 46f, 0f)) {
+            val top = searchTopPx(-88f) {
+                reads++
+                visible
+            }
+            assertEquals(88f, top)
+        }
+        assertEquals(0, reads)
+        assertEquals(64f, searchTopPx(-64f) { 0f })
+        assertEquals(0f, searchTopPx(0f) { 0f })
+    }
+
+    @Test
+    fun disablingPlacementAnimationKeepsTheInteractiveRow() {
+        val row = object : Modifier.Element {}
+        val animation = object : Modifier.Element {}
+        fun elements(animateItems: Boolean) = row.thenIf(animateItems) { then(animation) }
+            .foldIn(emptyList<Modifier.Element>()) { items, element -> items + element }
+
+        assertEquals(listOf(row), elements(false))
+        assertEquals(listOf(row, animation), elements(true))
     }
 
     @Test

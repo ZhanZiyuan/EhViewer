@@ -535,7 +535,7 @@ fun AnimatedVisibilityScope.DownloadsScreen(navigator: DestinationsNavigator) = 
             val sideSheetState = LocalSideSheetState.current
             IconButton(onClick = { gridView = !gridView }, shapes = IconButtonDefaults.shapes()) {
                 val icon = if (gridView) Icons.AutoMirrored.Default.ViewList else Icons.Default.GridView
-                Icon(imageVector = icon, contentDescription = null)
+                Icon(imageVector = icon, contentDescription = stringResource(if (gridView) R.string.settings_eh_list_mode_detail else R.string.settings_eh_list_mode_thumb))
             }
             IconButton(onClick = { expanded = !expanded }, shapes = IconButtonDefaults.shapes()) {
                 Icon(imageVector = Icons.Default.MoreVert, contentDescription = stringResource(R.string.download_options))

@@ -104,6 +104,9 @@ fun AnimatedVisibilityScope.FavouritesScreen(navigator: DestinationsNavigator, v
 
     // Derived State
     val keyword = urlBuilder.keyword
+    LaunchedEffect(urlBuilder) {
+        if (urlBuilder.isLocal) scrollBehavior.scrollState.scrollOffset = 0f
+    }
     val favCatName = remember(urlBuilder) {
         when (val favCat = urlBuilder.favCat) {
             in 0..9 -> Settings.favCat[favCat]
@@ -186,7 +189,7 @@ fun AnimatedVisibilityScope.FavouritesScreen(navigator: DestinationsNavigator, v
         trailingIcon = {
             val sheetState = LocalSideSheetState.current
             IconButton(onClick = { launch { sheetState.open() } }, shapes = IconButtonDefaults.shapes()) {
-                Icon(imageVector = Icons.Outlined.FolderSpecial, contentDescription = null)
+                Icon(imageVector = Icons.Outlined.FolderSpecial, contentDescription = stringResource(R.string.collections))
             }
             AvatarIcon()
         },

@@ -98,6 +98,8 @@
 
     <string name="quick_search">快速搜索</string>
     <string name="reorder_quick_search">調整快速搜索次序</string>
+    <string name="close_search">關閉搜索</string>
+    <string name="clear_search_text">清除搜索內容</string>
     <string name="send_comment">發送評論</string>
     <string name="quick_search_tip">點擊“+”來添加快速搜索</string>
     <string name="add_quick_search_dialog_title">添加快速搜索</string>

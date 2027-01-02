@@ -113,7 +113,7 @@ fun AnimatedVisibilityScope.HistoryScreen(navigator: DestinationsNavigator) = Sc
                 },
                 shapes = IconButtonDefaults.shapes(),
             ) {
-                Icon(imageVector = Icons.Default.ClearAll, contentDescription = null)
+                Icon(imageVector = Icons.Default.ClearAll, contentDescription = stringResource(R.string.clear_all_history))
             }
         },
     ) { paddingValues ->
